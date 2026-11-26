@@ -82,12 +82,7 @@ for the one-star findings.
 
 ![Customer Experience dashboard with review outcome distribution and category comparison](docs/images/olist-snapshot-1-customer-experience.png)
 
-### Data Quality
 
-This page presents the active snapshot, validation status, warning and failure
-counts, explicit exclusion populations, validation checks, and source provenance.
-
-![Data Quality dashboard with validation, exclusions, and source provenance](docs/images/olist-snapshot-1-data-quality.png)
 
 The report uses intentionally disconnected monthly, state, seller, category,
 review, quality, and provenance summaries. Page-1 order-level slicers do not filter
