@@ -3,6 +3,8 @@
 ![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
 ![SQL Server](https://img.shields.io/badge/SQL_Server-Microsoft-CC2927)
 ![Power BI](https://img.shields.io/badge/Power_BI-Dashboard-F2C811?logo=powerbi&logoColor=black)
+![Data Analysis](https://img.shields.io/badge/Data_Analysis-Analytics-2E8B57)
+
 
 This project analyzes delivery performance and customer satisfaction using the Brazilian Olist e-commerce dataset. I used **Python and SQL Server** to process, validate, and analyze **99,441 orders**, and developed a **four-page Power BI dashboard** to explore delivery trends, regional differences, seller performance, and customer reviews.
 
