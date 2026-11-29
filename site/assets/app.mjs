@@ -1,4 +1,4 @@
-import { percent, days, validateSnapshot, reviewBreakdown, concentration, promiseBands } from "./metrics.mjs";
+import { percent, days, validateSnapshot, concentration, promiseBands, shortPromiseComparison, regionalRisk, reviewHeatmap } from "./metrics.mjs";
 
 const nf = new Intl.NumberFormat("en-US");
 const n = value => nf.format(value);
@@ -63,6 +63,98 @@ function table(headers,rows,total=null) {
   if(total){const foot=element("tfoot"),tr=element("tr");total.forEach(v=>tr.append(element("td",null,v)));foot.append(tr);t.append(foot);}
   return t;
 }
+
+function svgEl(tag,attrs={},text) {
+  const node=document.createElementNS("http://www.w3.org/2000/svg",tag);
+  for(const [key,value] of Object.entries(attrs))node.setAttribute(key,String(value));
+  if(text!==undefined)node.textContent=String(text);
+  return node;
+}
+function renderScatter(d) {
+  const {rows,benchmark}=regionalRisk(d);
+  const W=760,H=330,L=76,R=28,T=28,B=62;
+  const xMax=Math.max(500,Math.ceil(Math.max(...rows.map(r=>r.late))/500)*500);
+  const yMax=Math.max(25,Math.ceil(Math.max(benchmark,...rows.map(r=>r.rate))/5)*5);
+  const x=v=>L+v/xMax*(W-L-R), y=v=>H-B-v/yMax*(H-T-B);
+  const svg=svgEl("svg",{viewBox:"0 0 "+W+" "+H,class:"risk-scatter",role:"img","aria-labelledby":"scatter-title scatter-desc"});
+  svg.append(svgEl("title",{id:"scatter-title"},"Late order volume versus late delivery rate"),
+    svgEl("desc",{id:"scatter-desc"},"Three state examples: "+rows.map(r=>r.state+" "+n(r.late)+" late orders, "+pct(r.rate)).join("; ")+". Overall late rate "+pct(benchmark)+"."));
+  for(let i=0;i<=5;i++){
+    const value=yMax*i/5,py=y(value);
+    svg.append(svgEl("line",{x1:L,y1:py,x2:W-R,y2:py,class:"plot-grid"}),
+      svgEl("text",{x:L-12,y:py+4,"text-anchor":"end",class:"plot-tick"},fixed(value,0)+"%"));
+  }
+  for(let i=0;i<=4;i++){
+    const value=xMax*i/4,px=x(value);
+    svg.append(svgEl("line",{x1:px,y1:T,x2:px,y2:H-B,class:"plot-grid"}),
+      svgEl("text",{x:px,y:H-B+22,"text-anchor":"middle",class:"plot-tick"},n(value)));
+  }
+  svg.append(svgEl("line",{x1:L,y1:H-B,x2:W-R,y2:H-B,class:"plot-axis"}),
+    svgEl("line",{x1:L,y1:T,x2:L,y2:H-B,class:"plot-axis"}),
+    svgEl("line",{x1:L,y1:y(benchmark),x2:W-R,y2:y(benchmark),class:"plot-benchmark"}),
+    svgEl("text",{x:L+8,y:y(benchmark)-8,class:"plot-benchmark-label"},"Overall "+pct(benchmark)),
+    svgEl("text",{x:(L+W-R)/2,y:H-10,"text-anchor":"middle",class:"plot-label"},"Late orders (count)"),
+    svgEl("text",{x:18,y:(T+H-B)/2,transform:"rotate(-90 18 "+(T+H-B)/2+")","text-anchor":"middle",class:"plot-label"},"Late rate"));
+  for(const row of rows) {
+    const px=x(row.late),py=y(row.rate);
+    const group=svgEl("g",{"aria-hidden":"true"});
+    const circle=svgEl("circle",{cx:px,cy:py,r:7,class:row.code==="RJ"?"plot-point priority-point":"plot-point"});
+    circle.append(svgEl("title",{},row.state+": "+n(row.late)+" late · "+pct(row.rate)+" · "+fixed(row.meanDaysLate)+" mean days late"));
+    const right=px<W-R-65;
+    group.append(circle,svgEl("text",{x:px+(right?12:-12),y:py-10,"text-anchor":right?"start":"end",class:"plot-point-label"},row.code));
+    svg.append(group);
+  }
+  const sp=rows.find(r=>r.code==="SP"),rj=rows.find(r=>r.code==="RJ");
+  const wrapper=element("div","scatter-layout");
+  const chart=element("div","scatter-frame");chart.append(svg);
+  const details=element("div","scatter-details");
+  details.append(table(["State","Late orders","Late rate","Mean days late"],rows.map(r=>[r.code,n(r.late),pct(r.rate),fixed(r.meanDaysLate)])));
+  if(sp&&rj)details.append(insight("A balanced investigation priority","Rio de Janeiro has "+fixed(rj.rate/sp.rate,1)+"× São Paulo’s observed late rate and "+fixed(rj.meanDaysLate-sp.meanDaysLate,1)+" more mean days late. São Paulo has the larger late-order count."));
+  details.append(element("p","note","These are descriptive examples, not a complete state ranking or evidence of cause."));
+  wrapper.append(chart,details);
+  set("regional-scatter",wrapper);
+}
+function heatClass(value) {
+  if(value===null)return "heat-na";
+  if(value>=50)return "heat-5";
+  if(value>=35)return "heat-4";
+  if(value>=20)return "heat-3";
+  if(value>=10)return "heat-2";
+  return "heat-1";
+}
+function renderReviewHeatmap(d) {
+  const result=reviewHeatmap(d);
+  const wrapper=element("div","heatmap-wrap");
+  const t=element("table","review-heatmap");
+  const caption=element("caption","sr-only","Review score proportions and counts by delivery outcome");
+  t.append(caption);
+  const thead=element("thead"),hr=element("tr");
+  ["Delivery",...result.rows[0].cells.map(c=>c.label)].forEach(label=>{
+    const th=element("th",null,label);th.scope="col";hr.append(th);
+  });
+  thead.append(hr);t.append(thead);
+  const tbody=element("tbody");
+  result.rows.forEach(row=>{
+    const tr=element("tr"),th=element("th",null,row.group);
+    th.scope="row";th.append(element("span","heat-denominator",n(row.usable)+" usable"));
+    tr.append(th);
+    row.cells.forEach(cell=>{
+      const td=element("td",null);
+      const box=element("div","heat-cell "+heatClass(cell.share));
+      box.append(element("strong",null,pct(cell.share)),element("span",null,n(cell.count)));
+      td.append(box);tr.append(td);
+    });tbody.append(tr);
+  });t.append(tbody);
+  const legend=element("div","heat-legend");legend.append(element("span",null,"Lower share"));
+  for(let i=1;i<=5;i++)legend.append(element("span","heat-key heat-"+i));
+  legend.append(element("span",null,"Higher share"));
+  legend.setAttribute("aria-hidden","true");
+  wrapper.append(t,legend);
+  if(result.oneStarGap!==null&&result.oneStarRatio!==null)
+    wrapper.append(insight("Customer dissatisfaction signal","The late-delivery group has a "+fixed(result.oneStarGap,1)+" percentage-point higher one-star share ("+fixed(result.oneStarRatio,1)+"× the on-time share). This is an observed association, not a causal effect."));
+  set("review-chart",wrapper);
+}
+
 function render(d) {
   const o=d.orders, c=concentration(d);
   get("source-link").href="https://github.com/emam26/DeliveryIQ/blob/"+d.snapshot.sourceCommit+"/docs/ANALYSIS_FINDINGS.md";
@@ -87,6 +179,9 @@ function render(d) {
     bar("Mean actual duration",d.promise.meanActualDays,d.promise.meanDays,fixed(d.promise.meanActualDays)+" d","","green"));
   const showPromise=()=>{const rows=promiseBands(d,get("promise-sort").value);set("promise-chart",...rows.map(r=>bar(r.label,r.rate??0,100,pct(r.rate),n(r.late)+" late / "+n(r.eligible)+" eligible","amber")));};
   get("promise-sort").addEventListener("change",showPromise);showPromise();
+  const compare=shortPromiseComparison(d);
+  if(compare.rateDifference!==null)set("promise-insight",
+    insight("Short promise windows",pct(compare.short.rate)+" late among "+n(compare.short.eligible)+" orders promised under 7 days, versus "+pct(compare.other.rate)+" among "+n(compare.other.eligible)+" orders with longer promises. The difference is descriptive, not a policy effect."));
   const showRegions=()=>{
     const key=get("region-metric").value;
     const value=r=>key==="late"?r.late:key==="rate"?r.lateRate:r.meanDaysLate;
@@ -95,6 +190,7 @@ function render(d) {
     set("regions-chart",...[...d.regions].sort((a,b)=>value(b)-value(a)).map(r=>bar(r.state+" ("+r.code+")",value(r),max,display(r),n(r.late)+" late · "+pct(r.lateRate)+" late rate · "+fixed(r.meanDaysLate)+" mean days late","red")));
   };
   get("region-metric").addEventListener("change",showRegions);showRegions();
+  renderScatter(d);
   const sp=d.regions.find(r=>r.code==="SP"),rj=d.regions.find(r=>r.code==="RJ");
   set("concentration",stack([{label:"São Paulo",value:sp.late,color:"blue"},{label:"Rio de Janeiro",value:rj.late,color:"amber"},{label:"All other states",value:c.other,color:"gray"}],o.late),
     element("div","kpi-value",pct(c.share)),
@@ -102,11 +198,7 @@ function render(d) {
   set("seller-stats",kpi("Qualified sellers",n(d.seller.qualified),"Minimum "+d.seller.minimumEligible+" eligible attributed orders"),
     kpi("Sellers with late orders",n(d.seller.withLate),"Of qualified sellers"),
     kpi("Top 10 share",pct(percent(d.seller.top10LateAttributions,d.seller.lateAttributions)),n(d.seller.top10LateAttributions)+" / "+n(d.seller.lateAttributions)+" late attributions"));
-  set("review-chart",...d.reviews.map(g=>{
-    const group=element("div","review-group"),heading=element("div","review-head");
-    heading.append(element("span",null,g.group),element("span",null,n(g.usable)+" usable reviews"));
-    group.append(heading,stack(reviewBreakdown(g),g.usable));return group;
-  }));
+  renderReviewHeatmap(d);
   set("review-coverage",...d.reviews.map(g=>bar(g.group,g.usable/g.eligible*100,100,pct(percent(g.usable,g.eligible)),n(g.eligible-g.usable)+" without usable review · "+n(g.eligible)+" eligible")));
   const totalRows=d.sourceRows.reduce((s,r)=>s+r.rows,0);
   set("source-rows",table(["Source","Rows"],d.sourceRows.map(r=>[r.name,n(r.rows)]),["Total staged records",n(totalRows)]),

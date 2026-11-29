@@ -173,3 +173,55 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; }
   .two { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .track, .stack, .fill, .segment, .dot { print-color-adjust: exact; }
 }
+
+
+/* Restrained data-focused additions; preserve the ivory editorial theme. */
+.analysis-panel { margin-bottom: 16px; }
+.chart-eyebrow { color: var(--accent); font-size: 10px; font-weight: 750; letter-spacing: 1.3px; margin-bottom: 5px; }
+.chart-tag { border: 1px solid var(--line); border-radius: 6px; background: var(--canvas); font-size: 11px; color: var(--muted); padding: 5px 9px; white-space: nowrap; }
+.scatter-layout { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(250px, 1fr); gap: 24px; align-items: start; }
+.scatter-frame { min-width: 0; border: 1px solid var(--line); background: #faf9f5; border-radius: 8px; padding: 8px; }
+.risk-scatter { display: block; width: 100%; height: auto; }
+.plot-grid { stroke: #deded5; stroke-width: 1; }
+.plot-axis { stroke: #93988d; stroke-width: 1.2; }
+.plot-tick { fill: #5c625a; font-size: 12px; font-variant-numeric: tabular-nums; }
+.plot-label { fill: #42483e; font-size: 13px; font-weight: 650; }
+.plot-benchmark { stroke: #82542e; stroke-width: 1.5; stroke-dasharray: 6 4; }
+.plot-benchmark-label { fill: #82542e; font-size: 12px; font-weight: 650; }
+.plot-point { fill: #84694d; stroke: #fffefa; stroke-width: 2; }
+.priority-point { fill: #a04538; }
+.plot-point-label { fill: var(--ink); font-size: 13px; font-weight: 700; paint-order: stroke; stroke: #faf9f5; stroke-width: 3px; stroke-linejoin: round; }
+.scatter-details { min-width: 0; }
+.scatter-details table { margin-top: 0; font-size: 12px; }
+.scatter-details th,.scatter-details td { padding: 9px 4px; }
+.scatter-details td { text-align: right; font-variant-numeric: tabular-nums; }
+.scatter-details th:not(:first-child) { text-align: right; }
+.scatter-details .insight,.heatmap-wrap .insight { margin-top: 16px; }
+.finding { margin-top: 16px; padding: 12px 0 0; border-top: 1px solid var(--line); }
+.heatmap-wrap { min-width: 0; }
+.review-heatmap { table-layout: fixed; border-collapse: separate; border-spacing: 5px; margin: 0 -5px 10px; width: calc(100% + 10px); }
+.review-heatmap th,.review-heatmap td { padding: 0; border: 0; text-align: center; vertical-align: middle; }
+.review-heatmap th:first-child { text-align: left; width: 25%; }
+.review-heatmap tbody th { font-size: 12px; font-weight: 650; }
+.heat-denominator { display: block; font-size: 10px; font-weight: 400; color: var(--muted); line-height: 1.3; margin-top: 4px; }
+.heat-cell { min-height: 72px; padding: 10px 3px; border-radius: 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #322c24; }
+.heat-cell strong { font-size: clamp(12px,1.5vw,17px); font-weight: 700; font-variant-numeric: tabular-nums; }
+.heat-cell span { font-size: 10px; font-variant-numeric: tabular-nums; }
+.heat-1 { background: #f2ede4; }
+.heat-2 { background: #e8d9c3; }
+.heat-3 { background: #d8bc99; }
+.heat-4 { background: #bb916a; }
+.heat-5 { background: #805534; color: #fffefa; }
+.heat-na { background: #e9e9e2; }
+.heat-legend { display: flex; align-items: center; justify-content: flex-end; gap: 4px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+.heat-key { width: 15px; height: 9px; display: inline-block; border: 1px solid #a18b70; border-radius: 2px; }
+.sr-only { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+@media (max-width: 960px) {
+  .scatter-layout { grid-template-columns: 1fr; gap: 16px; }
+}
+@media (max-width: 480px) {
+  .scatter-frame { padding: 3px; }
+  .review-heatmap { border-spacing: 3px; margin-inline: -3px; width: calc(100% + 6px); }
+  .heat-cell { padding: 8px 2px; min-height: 62px; }
+  .review-heatmap thead th { font-size: 9px; letter-spacing: 0; }
+}

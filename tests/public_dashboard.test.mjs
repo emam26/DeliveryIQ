@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { percent, days, validateSnapshot, reviewBreakdown, concentration, promiseBands } from "../site/assets/metrics.mjs";
+import { percent, days, validateSnapshot, reviewBreakdown, concentration, promiseBands, shortPromiseComparison, regionalRisk, reviewHeatmap } from "../site/assets/metrics.mjs";
 
 const data = JSON.parse(readFileSync(new URL("../site/data/snapshot.json",import.meta.url),"utf8"));
 test("published snapshot reconciles",()=>{
@@ -52,4 +52,40 @@ test("only the allowlisted static files are published",()=>{
   assert.ok(!html.includes('iframe'));
   for (const key of ["orders","durationHours","daysLate","promise","regions","reviews","seller","sourceRows","quality","snapshot","schemaVersion"]) assert.ok(Object.hasOwn(data,key));
   assert.deepEqual(Object.keys(data).sort(),["orders","durationHours","daysLate","promise","regions","reviews","seller","sourceRows","quality","snapshot","schemaVersion"].sort());
+});
+
+test("short promise comparison reconciles to eligible delivery counts",()=>{
+  const result=shortPromiseComparison(data);
+  assert.equal(result.short.eligible,1260);
+  assert.equal(result.short.late,213);
+  assert.equal(result.other.eligible,95210);
+  assert.equal(result.other.late,6321);
+  assert.equal(result.short.eligible+result.other.eligible,data.orders.eligible);
+  assert.equal(result.short.late+result.other.late,data.orders.late);
+  assert.ok(result.rateDifference>0);
+});
+test("regional scatter retains documented points and global benchmark",()=>{
+  const result=regionalRisk(data);
+  assert.equal(result.rows.length,3);
+  assert.equal(result.rows.find(r=>r.code==="SP").late,1820);
+  assert.equal(result.rows.find(r=>r.code==="RJ").rate,12.11);
+  assert.equal(result.benchmark.toFixed(2),"6.77");
+});
+test("review heatmap uses conditional counts and rates",()=>{
+  const result=reviewHeatmap(data);
+  for(const row of result.rows){
+    assert.equal(row.cells.reduce((total,c)=>total+c.count,0),row.usable);
+    assert.ok(Math.abs(row.cells.reduce((total,c)=>total+c.share,0)-100)<1e-8);
+  }
+  assert.equal(result.rows[1].cells[0].share.toFixed(2),"53.77");
+  assert.equal(result.oneStarGap.toFixed(1),"47.2");
+  assert.equal(result.oneStarRatio.toFixed(1),"8.1");
+});
+test("every direct dashboard DOM target exists in the static document",()=>{
+  const root=new URL("../site/",import.meta.url);
+  const html=readFileSync(new URL("index.html",root),"utf8");
+  const app=readFileSync(new URL("assets/app.mjs",root),"utf8");
+  const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+  assert.equal(ids.length,new Set(ids).size);
+  for(const m of app.matchAll(/(?:get|set)\("([^"]+)"/g))assert.ok(ids.includes(m[1]),"Missing target: "+m[1]);
 });

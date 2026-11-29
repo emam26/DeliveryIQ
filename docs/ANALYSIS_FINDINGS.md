@@ -466,3 +466,29 @@ Q7, Q8, and Q9 blocks in `sql/006_analysis_queries.sql` after any data or logic
 change, connected to the validated `OlistDeliveryAnalytics` database. Record the
 active snapshot ID, manifest hash, validation run ID, and query output with any
 published ranking.
+
+## Additional public dashboard comparisons
+
+The following derived comparisons use the already documented Snapshot #1
+aggregates; they do not represent a new SQL run.
+
+- **Regional risk:** the public scatter plot displays three documented state
+  examples using distinct late-order count and published late rate, with the
+  overall 6.77% rate as a reference. RJ's observed late rate is approximately
+  2.7 times SP's; its mean days late is approximately
+  5.2 days higher. SP has more late orders.
+  These are selected examples, not a complete state ranking.
+- **Promise windows:** pooling the two under-seven-day bands gives
+  213 / 1,260 (16.90%) late orders versus 6,321 / 95,210
+  (6.64%) among the remaining three bands. This descriptive
+  comparison does not establish the effect of changing delivery estimates.
+- **Review heatmap:** the one-star share among usable selected reviews is
+  53.77% for late and 6.62% for on-time orders, a
+  47.2 percentage-point difference (about 8.1
+  times the on-time share). Cells display percentages within each outcome
+  and counts; review scores 2–4 remain combined. This does not establish
+  causality.
+
+A complete monthly/state heatmap requires running and reviewing the existing
+manifest-bound extension on the local export. No month/state values or
+individual review counts beyond the documented groups are fabricated.

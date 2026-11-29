@@ -54,7 +54,7 @@
         </div>
         <div class="grid two">
           <article class="panel"><h3>Estimated-date outcomes</h3><p class="muted">Eligible orders before, on or after their estimated date</p><div id="promise-outcomes"></div></article>
-          <article class="panel"><div class="panel-head"><div><h3>Late rate by promise window</h3><p class="muted">Compare the rate alongside its denominator.</p></div><label class="control">Order by <select id="promise-sort"><option value="window">Promise window</option><option value="rate">Late rate</option><option value="volume">Eligible volume</option></select></label></div><div id="promise-chart"></div></article>
+          <article class="panel"><div class="panel-head"><div><h3>Late rate by promise window</h3><p class="muted">Compare the rate alongside its denominator.</p></div><label class="control">Order by <select id="promise-sort"><option value="window">Promise window</option><option value="rate">Late rate</option><option value="volume">Eligible volume</option></select></label></div><div id="promise-chart"></div><div id="promise-insight" class="finding"></div></article>
         </div>
         <p class="note">These historical comparisons are descriptive. They do not establish the effect of changing estimated delivery windows.</p>
       </section>
@@ -64,12 +64,16 @@
           <article class="panel"><div class="panel-head"><div><h3>Selected state comparison</h3><p class="muted">Three documented examples; not an exhaustive state ranking.</p></div><label class="control">Metric <select id="region-metric"><option value="late">Late orders</option><option value="rate">Late rate</option><option value="delay">Mean days late</option></select></label></div><div id="regions-chart"></div></article>
           <article class="panel"><h3>Concentration of late orders</h3><p class="muted">Distinct orders, grouped by customer state</p><div id="concentration"></div><p class="note">Investigate volume and rate together; customer geography does not identify the carrier or cause.</p></article>
         </div>
+        <article class="panel analysis-panel">
+          <div class="panel-head"><div><p class="chart-eyebrow">REGIONAL RISK ANALYSIS</p><h3>Late volume versus late rate</h3><p class="muted">Compare three documented customer-state examples. The reference line is the overall late rate.</p></div><span class="chart-tag">3 state examples</span></div>
+          <div id="regional-scatter"></div>
+        </article>
         <article class="panel"><h3>Seller follow-up</h3><p class="muted">Seller attribution can be non-additive across orders. Minimum qualified cohort: 30 eligible attributed orders.</p><div id="seller-stats" class="kpis compact"></div></article>
       </section>
       <section id="customers">
         <div class="section-head"><div><p class="kicker">04 / CUSTOMER EXPERIENCE</p><h2>Reviews by delivery outcome</h2></div><p>One selected usable review per eligible order</p></div>
         <div class="grid two">
-          <article class="panel"><h3>Review score distribution</h3><p class="muted">Scores 2–4 combined because individual counts are not published in this evidence slice.</p><div id="review-chart"></div></article>
+          <article class="panel"><p class="chart-eyebrow">REVIEW PATTERNS</p><h3>Review score heatmap</h3><p class="muted">Share of usable reviews within each delivery outcome. Scores 2–4 are grouped.</p><div id="review-chart"></div></article>
           <article class="panel"><h3>Review coverage</h3><p class="muted">Missing reviews remain separate from observed scores.</p><div id="review-coverage"></div><p class="note">Late delivery is associated with lower ratings in this snapshot. This comparison does not establish causality.</p></article>
         </div>
       </section>

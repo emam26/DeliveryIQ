@@ -52,3 +52,42 @@ export function promiseBands(d, order) {
   if (order === "volume") rows.sort((a,b)=>b.eligible-a.eligible);
   return rows;
 }
+
+
+// The two short-promise bands are predefined in the documented analysis.
+export function shortPromiseComparison(d) {
+  const bands = d.promise.bands;
+  const short = bands.filter(b => b.label === "Under 3 days" || b.label === "3 to <7 days");
+  const other = bands.filter(b => !short.includes(b));
+  require(short.length === 2 && other.length > 0, "Missing promise comparison cohorts");
+  const summarize = rows => {
+    const eligible = sum(rows.map(r => r.eligible));
+    const late = sum(rows.map(r => r.late));
+    return {eligible,late,rate:percent(late,eligible)};
+  };
+  const a = summarize(short), b = summarize(other);
+  return {short:a,other:b,rateDifference:a.rate !== null && b.rate !== null ? a.rate-b.rate : null};
+}
+
+export function regionalRisk(d) {
+  const rows = d.regions.map(r => ({
+    code:r.code, state:r.state, late:r.late, rate:r.lateRate,
+    meanDaysLate:r.meanDaysLate, lateShare:percent(r.late,d.orders.late)
+  }));
+  return {rows,benchmark:percent(d.orders.late,d.orders.eligible)};
+}
+
+export function reviewHeatmap(d) {
+  const rows = d.reviews.map(g => ({
+    group:g.group, usable:g.usable,
+    cells:reviewBreakdown(g).map(r => ({
+      label:r.label,count:r.value,share:percent(r.value,g.usable)
+    }))
+  }));
+  const [onTime,late] = rows.map(r=>r.cells[0].share);
+  return {
+    rows,
+    oneStarGap:onTime !== null && late !== null ? late-onTime : null,
+    oneStarRatio:onTime > 0 && late !== null ? late/onTime : null
+  };
+}
