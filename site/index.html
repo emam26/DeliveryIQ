@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A historical business intelligence case study of Olist delivery performance, customer reviews and operational reliability.">
+  <meta name="color-scheme" content="light">
+  <title>Olist | E-Commerce &amp; Logistics Intelligence</title>
+  <link rel="stylesheet" href="./assets/styles.css">
+  <script type="module" src="./assets/app.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to dashboard</a>
+  <header class="masthead">
+    <div class="shell topbar">
+      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">O</span><span>olist<span class="brand-sub"> / intelligence</span></span></a>
+      <a class="repository" href="https://github.com/emam26/olist-delivery-performance-analysis">GitHub repository <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="shell hero">
+      <div class="eyebrow">E-COMMERCE · OPERATIONS ANALYTICS</div>
+      <h1>Delivery intelligence</h1>
+      <p>How reliable are delivery promises, where are delays concentrated, and how does the customer experience differ?</p>
+      <div class="metadata"><span id="snapshot-label">Historical snapshot</span><span>Brazilian Olist dataset</span><span>Not live operational data</span></div>
+    </div>
+  </header>
+  <nav class="shell navigation" aria-label="Dashboard sections">
+    <a href="#overview">Overview</a><a href="#delivery">Delivery &amp; promises</a>
+    <a href="#regions">Regions &amp; sellers</a><a href="#customers">Customer experience</a><a href="#quality">Data quality</a>
+  </nav>
+  <main id="main" class="shell">
+    <p id="load-status" role="status" aria-live="polite">Loading the documented snapshot…</p>
+    <noscript><p>This interactive dashboard requires JavaScript. Read the <a href="https://github.com/emam26/olist-delivery-performance-analysis/blob/main/docs/ANALYSIS_FINDINGS.md">source analysis</a> instead.</p></noscript>
+    <div id="dashboard" hidden>
+      <section id="overview">
+        <div class="section-head"><div><p class="kicker">01 / EXECUTIVE OVERVIEW</p><h2>Performance at a glance</h2></div><p>Validated order-level counts and duration metrics</p></div>
+        <div id="kpis" class="kpis"></div>
+        <div class="grid two">
+          <article class="panel"><h3>Delivery outcome</h3><p class="muted">Share of delivery-eligible orders</p><div id="delivery-outcome"></div></article>
+          <article class="panel"><h3>Operational priorities</h3><div id="priorities" class="insights"></div></article>
+        </div>
+      </section>
+      <section id="delivery">
+        <div class="section-head"><div><p class="kicker">02 / DELIVERY RELIABILITY</p><h2>Promises versus performance</h2></div><p>Calendar-date delivery classification; valid durations use a separate cohort</p></div>
+        <div class="grid two">
+          <article class="panel"><h3>How long delivery takes</h3><p class="muted">Valid purchase-to-delivery duration, in days</p><div id="duration-chart"></div></article>
+          <article class="panel"><h3>How late is late?</h3><p class="muted">Calendar days after the estimated date, among late orders only</p><div id="severity-chart"></div></article>
+        </div>
+        <div class="grid two">
+          <article class="panel"><h3>Estimated-date outcomes</h3><p class="muted">Eligible orders before, on or after their estimated date</p><div id="promise-outcomes"></div></article>
+          <article class="panel"><div class="panel-head"><div><h3>Late rate by promise window</h3><p class="muted">Compare the rate alongside its denominator.</p></div><label class="control">Order by <select id="promise-sort"><option value="window">Promise window</option><option value="rate">Late rate</option><option value="volume">Eligible volume</option></select></label></div><div id="promise-chart"></div></article>
+        </div>
+        <p class="note">These historical comparisons are descriptive. They do not establish the effect of changing estimated delivery windows.</p>
+      </section>
+      <section id="regions">
+        <div class="section-head"><div><p class="kicker">03 / OPERATIONAL FOCUS</p><h2>Regional &amp; seller performance</h2></div><p>Published state examples and qualified seller aggregates</p></div>
+        <div class="grid two">
+          <article class="panel"><div class="panel-head"><div><h3>Selected state comparison</h3><p class="muted">Three documented examples; not an exhaustive state ranking.</p></div><label class="control">Metric <select id="region-metric"><option value="late">Late orders</option><option value="rate">Late rate</option><option value="delay">Mean days late</option></select></label></div><div id="regions-chart"></div></article>
+          <article class="panel"><h3>Concentration of late orders</h3><p class="muted">Distinct orders, grouped by customer state</p><div id="concentration"></div><p class="note">Investigate volume and rate together; customer geography does not identify the carrier or cause.</p></article>
+        </div>
+        <article class="panel"><h3>Seller follow-up</h3><p class="muted">Seller attribution can be non-additive across orders. Minimum qualified cohort: 30 eligible attributed orders.</p><div id="seller-stats" class="kpis compact"></div></article>
+      </section>
+      <section id="customers">
+        <div class="section-head"><div><p class="kicker">04 / CUSTOMER EXPERIENCE</p><h2>Reviews by delivery outcome</h2></div><p>One selected usable review per eligible order</p></div>
+        <div class="grid two">
+          <article class="panel"><h3>Review score distribution</h3><p class="muted">Scores 2–4 combined because individual counts are not published in this evidence slice.</p><div id="review-chart"></div></article>
+          <article class="panel"><h3>Review coverage</h3><p class="muted">Missing reviews remain separate from observed scores.</p><div id="review-coverage"></div><p class="note">Late delivery is associated with lower ratings in this snapshot. This comparison does not establish causality.</p></article>
+        </div>
+      </section>
+      <section id="quality">
+        <div class="section-head"><div><p class="kicker">05 / TRUST &amp; REPRODUCIBILITY</p><h2>Data quality and evidence</h2></div><p>Know what was measured and what was excluded.</p></div>
+        <div class="grid two">
+          <article class="panel"><h3>Source inventory</h3><div id="source-rows"></div></article>
+          <article class="panel"><h3>Validation &amp; exclusions</h3><div id="quality-results"></div></article>
+        </div>
+        <article class="panel evidence">
+          <h3>Power BI report and project documentation</h3>
+          <p>The original four-page Power BI report remains in the repository. This public website is a separate, aggregate-only presentation of documented Snapshot #1 results. It does not run Power BI or connect to SQL Server.</p>
+          <div class="report-links">
+            <a href="https://github.com/emam26/olist-delivery-performance-analysis/tree/main/powerbi">Editable Power BI project ↗</a>
+            <a href="https://github.com/emam26/olist-delivery-performance-analysis/blob/main/docs/images/olist-snapshot-1-overview.png">Power BI overview ↗</a>
+            <a href="https://github.com/emam26/olist-delivery-performance-analysis/blob/main/docs/images/olist-snapshot-1-regions-sellers.png">Regions &amp; sellers report ↗</a>
+            <a href="https://github.com/emam26/olist-delivery-performance-analysis/blob/main/docs/images/olist-snapshot-1-customer-experience.png">Customer experience report ↗</a>
+          </div>
+          <p><a id="source-link" href="https://github.com/emam26/olist-delivery-performance-analysis/blob/main/docs/ANALYSIS_FINDINGS.md">Read the analysis evidence and limitations ↗</a></p>
+          <p class="muted">Full monthly and category drill-downs, additional logistics-stage analysis and item-value reporting require a newly reviewed export. They are not presented as completed here.</p>
+        </article>
+      </section>
+    </div>
+  </main>
+  <footer class="shell">Portfolio project by Emam Hossain · Historical Olist analysis · <a href="https://github.com/emam26">GitHub profile</a></footer>
+</body>
+</html>

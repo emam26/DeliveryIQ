@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "snapshot": {
+    "id": 1,
+    "exportDate": "2026-11-05",
+    "validationRun": 1,
+    "validationStatus": "Warning",
+    "period": "September 2016 – October 2018",
+    "manifestSha256": "5529a8b33870405d2947fe7dbbe1f21537803e13eefb2a190411f6672692b0b4",
+    "sourceCommit": "3c1bd3655716d82d692490be92077003d5d35ac7",
+    "evidence": "docs/ANALYSIS_FINDINGS.md"
+  },
+  "orders": {
+    "all": 99441,
+    "delivered": 96478,
+    "eligible": 96470,
+    "onTime": 89936,
+    "late": 6534,
+    "durationEligible": 96476
+  },
+  "durationHours": {
+    "mean": 301.41,
+    "median": 245.23,
+    "p90": 554.34,
+    "p95": 702.62
+  },
+  "daysLate": {
+    "mean": 10.62014,
+    "median": 7,
+    "p90": 22
+  },
+  "promise": {
+    "meanDays": 23.736342,
+    "medianDays": 23.2309,
+    "p90Days": 34.287,
+    "meanActualDays": 12.558217,
+    "before": 88644,
+    "onDate": 1292,
+    "after": 6534,
+    "bands": [
+      {
+        "label": "Under 3 days",
+        "eligible": 191,
+        "late": 49
+      },
+      {
+        "label": "3 to <7 days",
+        "eligible": 1069,
+        "late": 164
+      },
+      {
+        "label": "7 to <14 days",
+        "eligible": 10742,
+        "late": 532
+      },
+      {
+        "label": "14 to <21 days",
+        "eligible": 23304,
+        "late": 1730
+      },
+      {
+        "label": "21+ days",
+        "eligible": 61164,
+        "late": 4059
+      }
+    ]
+  },
+  "regions": [
+    {
+      "state": "São Paulo",
+      "code": "SP",
+      "late": 1820,
+      "lateRate": 4.49,
+      "meanDaysLate": 8.332967
+    },
+    {
+      "state": "Rio de Janeiro",
+      "code": "RJ",
+      "late": 1495,
+      "lateRate": 12.11,
+      "meanDaysLate": 13.522408
+    },
+    {
+      "state": "Alagoas",
+      "code": "AL",
+      "late": 85,
+      "lateRate": 21.41,
+      "meanDaysLate": 9.541176
+    }
+  ],
+  "reviews": [
+    {
+      "group": "On time",
+      "eligible": 89936,
+      "usable": 89443,
+      "oneStar": 5920,
+      "fiveStar": 55693
+    },
+    {
+      "group": "Late",
+      "eligible": 6534,
+      "usable": 6381,
+      "oneStar": 3431,
+      "fiveStar": 1055
+    }
+  ],
+  "seller": {
+    "minimumEligible": 30,
+    "qualified": 627,
+    "withLate": 583,
+    "lateAttributions": 5485,
+    "top10LateAttributions": 1027
+  },
+  "sourceRows": [
+    {
+      "name": "Orders",
+      "rows": 99441
+    },
+    {
+      "name": "Order items",
+      "rows": 112650
+    },
+    {
+      "name": "Customers",
+      "rows": 99441
+    },
+    {
+      "name": "Sellers",
+      "rows": 3095
+    },
+    {
+      "name": "Products",
+      "rows": 32951
+    },
+    {
+      "name": "Reviews",
+      "rows": 99224
+    }
+  ],
+  "quality": {
+    "reconciliationPassed": 15,
+    "reconciliationTotal": 15,
+    "warnings": [
+      "Missing product-category labels",
+      "Multiple source reviews for an order",
+      "Orders without items"
+    ],
+    "failedChecks": 0
+  }
+}
