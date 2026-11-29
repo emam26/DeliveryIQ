@@ -28,6 +28,8 @@ jobs:
         run: |
           node --check site/assets/app.mjs
           node --test tests/public_dashboard.test.mjs
+      - name: Test aggregate analysis extension with synthetic fixtures
+        run: python3 -m unittest discover -s tests -p 'test_extended_analysis.py'
       - name: Upload allowlisted public dashboard
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v4
