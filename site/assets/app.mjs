@@ -110,7 +110,6 @@ function renderScatter(d) {
   const details=element("div","scatter-details");
   details.append(table(["State","Late orders","Late rate","Mean days late"],rows.map(r=>[r.code,n(r.late),pct(r.rate),fixed(r.meanDaysLate)])));
   if(sp&&rj)details.append(insight("A balanced investigation priority","Rio de Janeiro has "+fixed(rj.rate/sp.rate,1)+"× São Paulo’s observed late rate and "+fixed(rj.meanDaysLate-sp.meanDaysLate,1)+" more mean days late. São Paulo has the larger late-order count."));
-  details.append(element("p","note","These are descriptive examples, not a complete state ranking or evidence of cause."));
   wrapper.append(chart,details);
   set("regional-scatter",wrapper);
 }
