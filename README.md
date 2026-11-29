@@ -180,9 +180,16 @@ create or select one complete export directory and update all eight TMDL partiti
 paths before refreshing. Never mix files from two snapshots or commit credentials,
 raw data, exports, or local Power BI state.
 
-## Tools
+## Technology stack
 
-Python 3.13, pandas, SQL Server, T-SQL, pyodbc, Power BI PBIP/PBIR/TMDL, and Git.
+| Area | Technologies |
+| --- | --- |
+| Data preparation and analysis | Python 3.13, pandas |
+| Relational analysis | Microsoft SQL Server, T-SQL, pyodbc |
+| Business intelligence and reporting | Power BI Desktop, DAX, PBIP, PBIR, TMDL |
+| Public dashboard | HTML, CSS, JavaScript, SVG, JSON |
+| Hosting and automation | GitHub Pages, GitHub Actions |
+| Version control | Git, GitHub |
 
 ## Repository guide
 
