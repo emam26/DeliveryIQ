@@ -13,6 +13,12 @@ DeliveryIQ is a large-scale e-commerce delivery, logistics, and customer experie
 
 The analysis found that **93.23% of eligible orders arrived on time**, while late orders were delayed by **10.62 days on average**. São Paulo and Rio de Janeiro together accounted for **50.73% of late orders**. Late deliveries were also associated with substantially more one-star customer reviews.
 
+### What I Learned
+
+- How to clean, transform, and validate large datasets using Python and SQL Server.
+- How to define business KPIs, identify delivery bottlenecks, and turn data into actionable operational insights.
+- How to build interactive Power BI reports and web dashboards to communicate business findings effectively.
+
 ### Key Performance Highlights
 
 ![On-time delivery](https://img.shields.io/badge/On--Time_Delivery-93.23%25-2E7D32?style=for-the-badge)
