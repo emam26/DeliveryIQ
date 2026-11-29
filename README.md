@@ -41,6 +41,10 @@ global benchmark totals were also verified in Power BI Desktop by the project
 operator. See the [detailed findings](docs/ANALYSIS_FINDINGS.md) for definitions,
 evidence paths, and limits.
 
+## Public dashboard (GitHub Pages)
+
+The first static public dashboard presents documented Snapshot #1 aggregate findings, with interactive promise-window and selected state comparisons. It complements rather than replaces Power BI. See the [public dashboard and deployment guide](docs/PUBLIC_DASHBOARD.md). The public URL should be advertised only after the GitHub Pages deployment is verified.
+
 ## Power BI dashboard
 
 The editable PBIP/PBIR/TMDL report has four implemented pages:
