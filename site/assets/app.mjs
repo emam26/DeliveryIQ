@@ -66,7 +66,7 @@ function table(headers,rows,total=null) {
 function render(d) {
   const o=d.orders, c=concentration(d);
   get("snapshot-label").textContent="Snapshot #"+d.snapshot.id+" · "+d.snapshot.exportDate;
-  get("source-link").href="https://github.com/emam26/olist-delivery-performance-analysis/blob/"+d.snapshot.sourceCommit+"/docs/ANALYSIS_FINDINGS.md";
+  get("source-link").href="https://github.com/emam26/DeliveryIQ/blob/"+d.snapshot.sourceCommit+"/docs/ANALYSIS_FINDINGS.md";
   set("kpis",
     kpi("Total source orders",n(o.all),"Canonical order population"),
     kpi("On-time rate",pct(percent(o.onTime,o.eligible)),n(o.onTime)+" of "+n(o.eligible)+" eligible","good"),

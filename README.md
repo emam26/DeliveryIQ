@@ -1,12 +1,15 @@
-# Olist Delivery Performance Analysis
+# DeliveryIQ
+
+**E-Commerce Delivery, Logistics & Customer Experience Analytics**
 
 ![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
 ![SQL Server](https://img.shields.io/badge/SQL_Server-Microsoft-CC2927)
 ![Power BI](https://img.shields.io/badge/Power_BI-Dashboard-F2C811?logo=powerbi&logoColor=black)
 ![Data Analysis](https://img.shields.io/badge/Data_Analysis-Analytics-2E8B57)
 
+### [**Live Dashboard ↗**](https://emam26.github.io/DeliveryIQ/)
 
-This project analyzes delivery performance and customer satisfaction using the Brazilian Olist e-commerce dataset. I used **Python and SQL Server** to process, validate, and analyze **99,441 orders**, and developed a **four-page Power BI dashboard** to explore delivery trends, regional differences, seller performance, and customer reviews.
+DeliveryIQ is a large-scale e-commerce delivery, logistics, and customer experience analysis of **99,441 orders** from the Brazilian Olist dataset. I used **Python and SQL Server** for data preparation, validation, and analysis, and developed a **four-page Power BI dashboard** alongside an interactive public web dashboard to explore delivery trends, regional differences, seller performance, and customer reviews.
 
 The analysis found that **93.23% of eligible orders arrived on time**, while late orders were delayed by **10.62 days on average**. São Paulo and Rio de Janeiro together accounted for **50.73% of late orders**. Late deliveries were also associated with substantially more one-star customer reviews.
 
@@ -43,7 +46,7 @@ evidence paths, and limits.
 
 ## Public dashboard (GitHub Pages)
 
-The first static public dashboard presents documented Snapshot #1 aggregate findings, with interactive promise-window and selected state comparisons. It complements rather than replaces Power BI. See the [public dashboard and deployment guide](docs/PUBLIC_DASHBOARD.md). The public URL should be advertised only after the GitHub Pages deployment is verified.
+The first static public dashboard presents documented Snapshot #1 aggregate findings, with interactive promise-window and selected state comparisons. It complements rather than replaces Power BI. See the [public dashboard and deployment guide](docs/PUBLIC_DASHBOARD.md). [Open the DeliveryIQ dashboard](https://emam26.github.io/DeliveryIQ/).
 
 ## Power BI dashboard
 
