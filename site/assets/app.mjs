@@ -1,4 +1,4 @@
-import { percent, days, validateSnapshot, concentration, promiseBands, shortPromiseComparison, regionalRisk, reviewHeatmap } from "./metrics.mjs";
+import { percent, days, validateSnapshot, concentration, promiseBands, shortPromiseComparison, regionalRisk, reviewHeatmap } from "./metrics.mjs?v=20261129.2";
 
 const nf = new Intl.NumberFormat("en-US");
 const n = value => nf.format(value);
@@ -209,17 +209,29 @@ function render(d) {
     table(["Excluded cohort","Orders"],[["Delivery status",n(o.all-o.eligible)],["Delivery duration",n(o.all-o.durationEligible)]]),
     warnings,element("p","note","Validation run #"+d.snapshot.validationRun+". Exclusions and warnings are retained, not converted to zero."));
 }
+function reportError(message,error) {
+  console.error(message,error);
+  const status=get("load-status");
+  status.textContent=message;
+  status.setAttribute("role","alert");
+  status.hidden=false;
+}
 async function start() {
+  let data;
   try {
-    const response=await fetch(new URL("../data/snapshot.json",import.meta.url));
-    if(!response.ok)throw new Error("Snapshot not available");
-    const data=validateSnapshot(await response.json());
-    render(data);
-    get("dashboard").hidden=false;get("load-status").hidden=true;
+    const response=await fetch(new URL("../data/snapshot.json?v=20261129.2",import.meta.url),{cache:"no-cache"});
+    if(!response.ok)throw new Error("Snapshot HTTP "+response.status);
+    data=validateSnapshot(await response.json());
   }catch(error) {
-    console.error("Snapshot load failed:",error);
-    get("load-status").textContent="The validated snapshot could not be loaded. Please refresh or use the source repository.";
-    get("load-status").setAttribute("role","alert");
+    reportError("The dashboard data could not be retrieved or validated. Please refresh the page or use the source repository.",error);
+    return;
+  }
+  try {
+    render(data);
+    get("dashboard").hidden=false;
+    get("load-status").hidden=true;
+  }catch(error) {
+    reportError("The data was validated, but the dashboard could not be displayed. Please refresh the page.",error);
   }
 }
 start();

@@ -16,7 +16,7 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
         with:
@@ -30,6 +30,11 @@ jobs:
           node --test tests/public_dashboard.test.mjs
       - name: Test aggregate analysis extension with synthetic fixtures
         run: python3 -m unittest discover -s tests -p 'test_extended_analysis.py'
+      - name: Browser smoke test (desktop and mobile)
+        run: |
+          npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/deliveryiq-browser" playwright@1.56.1
+          "$RUNNER_TEMP/deliveryiq-browser/node_modules/.bin/playwright" install --with-deps chromium
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/deliveryiq-browser/node_modules/playwright/index.mjs" node --test tests/public_dashboard.browser.mjs
       - name: Upload allowlisted public dashboard
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v4

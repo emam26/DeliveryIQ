@@ -47,8 +47,8 @@ test("only the allowlisted static files are published",()=>{
     ".nojekyll","assets","assets/app.mjs","assets/metrics.mjs","assets/styles.css","data","data/snapshot.json","index.html"
   ].sort());
   const html=readFileSync(new URL("index.html",root),"utf8");
-  assert.ok(html.includes('./assets/app.mjs'));
-  assert.ok(html.includes('./assets/styles.css'));
+  assert.ok(html.includes('./assets/app.mjs?v=20261129.2'));
+  assert.ok(html.includes('./assets/styles.css?v=20261129.2'));
   assert.ok(!html.includes('iframe'));
   for (const key of ["orders","durationHours","daysLate","promise","regions","reviews","seller","sourceRows","quality","snapshot","schemaVersion"]) assert.ok(Object.hasOwn(data,key));
   assert.deepEqual(Object.keys(data).sort(),["orders","durationHours","daysLate","promise","regions","reviews","seller","sourceRows","quality","snapshot","schemaVersion"].sort());
@@ -88,4 +88,15 @@ test("every direct dashboard DOM target exists in the static document",()=>{
   const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
   assert.equal(ids.length,new Set(ids).size);
   for(const m of app.matchAll(/(?:get|set)\("([^"]+)"/g))assert.ok(ids.includes(m[1]),"Missing target: "+m[1]);
+});
+
+test("dashboard uses one explicit asset revision",()=>{
+  const root=new URL("../site/",import.meta.url);
+  const html=readFileSync(new URL("index.html",root),"utf8");
+  const app=readFileSync(new URL("assets/app.mjs",root),"utf8");
+  const revision=html.match(/assets\/app\.mjs\?v=([^"]+)/)?.[1];
+  assert.ok(revision);
+  assert.ok(html.includes("assets/styles.css?v="+revision));
+  assert.ok(app.includes("./metrics.mjs?v="+revision));
+  assert.ok(app.includes("../data/snapshot.json?v="+revision));
 });
