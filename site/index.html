@@ -13,20 +13,28 @@
   <a class="skip" href="#main">Skip to dashboard</a>
   <header class="masthead">
     <div class="shell topbar">
-      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">O</span><span>olist<span class="brand-sub"> / intelligence</span></span></a>
-      <a class="repository" href="https://github.com/emam26/olist-delivery-performance-analysis">GitHub repository <span aria-hidden="true">↗</span></a>
+      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">O</span><span class="brand-name">Olist<span class="brand-sub">INTELLIGENCE</span></span></a>
+      <div class="header-links"><a class="header-link" href="#quality">Report &amp; evidence</a><a class="repository" href="https://github.com/emam26/olist-delivery-performance-analysis">GitHub <span aria-hidden="true">↗</span></a></div>
     </div>
     <div class="shell hero">
-      <div class="eyebrow">E-COMMERCE · OPERATIONS ANALYTICS</div>
-      <h1>Delivery intelligence</h1>
-      <p>How reliable are delivery promises, where are delays concentrated, and how does the customer experience differ?</p>
-      <div class="metadata"><span id="snapshot-label">Historical snapshot</span><span>Brazilian Olist dataset</span><span>Not live operational data</span></div>
+      <div class="hero-copy">
+        <div class="eyebrow">BUSINESS INTELLIGENCE / E-COMMERCE</div>
+        <h1>Delivery intelligence<span class="title-period" aria-hidden="true">.</span></h1>
+        <p>Understand delivery reliability, identify operational priorities, and explore the customer experience through historical Olist data.</p>
+        <div class="metadata"><span id="snapshot-label">Historical snapshot</span><span>Brazilian Olist dataset</span><span>Historical, not live</span></div>
+      </div>
+      <aside class="hero-aside" aria-label="Report context">
+        <div class="aside-heading"><span class="aside-mark" aria-hidden="true">01</span><span>THE ANALYSIS</span></div>
+        <p class="aside-title">From data to decisions</p>
+        <p class="aside-copy">A portfolio case study backed by Python, SQL Server and an editable Power BI report.</p>
+        <a class="aside-link" href="#quality">Explore methodology and reports <span aria-hidden="true">↗</span></a>
+      </aside>
     </div>
   </header>
-  <nav class="shell navigation" aria-label="Dashboard sections">
+  <div class="nav-wrap"><nav class="shell navigation" aria-label="Dashboard sections">
     <a href="#overview">Overview</a><a href="#delivery">Delivery &amp; promises</a>
     <a href="#regions">Regions &amp; sellers</a><a href="#customers">Customer experience</a><a href="#quality">Data quality</a>
-  </nav>
+  </nav></div>
   <main id="main" class="shell">
     <p id="load-status" role="status" aria-live="polite">Loading the documented snapshot…</p>
     <noscript><p>This interactive dashboard requires JavaScript. Read the <a href="https://github.com/emam26/olist-delivery-performance-analysis/blob/main/docs/ANALYSIS_FINDINGS.md">source analysis</a> instead.</p></noscript>
@@ -36,7 +44,7 @@
         <div id="kpis" class="kpis"></div>
         <div class="grid two">
           <article class="panel"><h3>Delivery outcome</h3><p class="muted">Share of delivery-eligible orders</p><div id="delivery-outcome"></div></article>
-          <article class="panel"><h3>Operational priorities</h3><div id="priorities" class="insights"></div></article>
+          <article class="panel priority-panel"><h3>Operational priorities</h3><div id="priorities" class="insights"></div></article>
         </div>
       </section>
       <section id="delivery">
@@ -87,6 +95,6 @@
       </section>
     </div>
   </main>
-  <footer class="shell">Portfolio project by Emam Hossain · Historical Olist analysis · <a href="https://github.com/emam26">GitHub profile</a></footer>
+  <footer class="shell"><div><strong>Olist Intelligence</strong><span>Portfolio project by Emam Hossain · Historical data analysis</span></div><a href="https://github.com/emam26">GitHub profile ↗</a></footer>
 </body>
 </html>
