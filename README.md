@@ -202,12 +202,3 @@ raw data, exports, or local Power BI state.
 | [`powerbi/`](powerbi/) | Editable PBIP/PBIR/TMDL project, model notes, and reconciliation checklist |
 | [`tests/`](tests/) | Offline and opt-in SQL Server test coverage |
 
-## Limitations and next steps
-
-The dataset is historical, timestamps have no declared timezone, and the dashboard
-is an analytical snapshot rather than a live service. Descriptive state, seller,
-category, and review differences can be confounded by geography, product mix,
-carrier operations, and selection effects. The next evidence-producing step is to
-re-run Q7–Q9 in [`sql/006_analysis_queries.sql`](sql/006_analysis_queries.sql) only
-after a data or logic change, then update the documented results from the new
-validated snapshot.
