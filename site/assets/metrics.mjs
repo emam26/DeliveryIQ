@@ -91,3 +91,17 @@ export function reviewHeatmap(d) {
     oneStarRatio:onTime > 0 && late !== null ? late/onTime : null
   };
 }
+
+
+// Minimum additional successes to reach a target, fixed denominator.
+export function deliveryTarget(orders,target) {
+  const {eligible,onTime,late}=orders;
+  if (![eligible,onTime,late].every(Number.isSafeInteger) ||
+      eligible<=0 || onTime<0 || late<0 || onTime+late!==eligible ||
+      !Number.isFinite(target) || target<0 || target>100)
+    throw new RangeError("Invalid target or baseline cohort");
+  const required=Math.ceil(eligible*target/100-1e-10);
+  const additional=Math.max(0,required-onTime);
+  return {target,additional,remainingLate:late-additional,
+    recoveryPercent:late===0?null:100*additional/late};
+}
