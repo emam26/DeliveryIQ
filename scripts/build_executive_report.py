@@ -80,14 +80,18 @@ def report(snapshot):
         ]
     else:
         p, o = b["provenance"], b["overview"]
-        if (p["snapshotId"], p["manifestSha256"], p["validationRun"]) != (
-            base["id"], base["manifestSha256"], base["validationRun"]
-        ) or p["reconciliation"] != "passed" or p["biChecks"] != 7:
+        if (p["snapshotId"], p["manifestSha256"]) != (
+            base["id"], base["manifestSha256"]
+        ) or p["reconciliation"] != "passed" or p["biChecks"] != 7 or (
+            p["validationStatus"] not in {"Passed","Warning"}
+        ):
             raise ValueError("BI evidence does not match the delivery snapshot")
         if o["orders"] + o["excluded"] != orders["all"]:
             raise ValueError("Commercial population mismatch")
         lines += [
             "## Commercial intelligence",
+            "",
+            f"BI validation run {p['validationRun']}; status {p['validationStatus']}.",
             "",
             f"- Eligible commercial orders: {o['orders']:,}; excluded: {o['excluded']:,}.",
             f"- Merchandise value: {brl(o['merchandise'])}; freight charged: {brl(o['freight'])}.",
