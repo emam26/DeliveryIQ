@@ -225,3 +225,59 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; }
   .heat-cell { padding: 8px 2px; min-height: 62px; }
   .review-heatmap thead th { font-size: 9px; letter-spacing: 0; }
 }
+
+
+/* BI workspace: compact, persistent navigation; preserve all analytical panels. */
+:root {
+  --ink: #17233b; --muted: #52627a; --line: #dce3ee; --surface: #fff;
+  --canvas: #f3f6fb; --accent: #275bd6; --blue: #4777d7;
+  --track: #e9eef6; --gray: #a8b6c8; --green: #147756;
+  --amber: #9a6219; --red: #b53d43; --serif: "Segoe UI", system-ui, sans-serif;
+  background: var(--canvas); color: var(--ink);
+}
+html { scroll-padding-top: 24px; }
+.shell { width: auto; margin-inline: 28px; }
+.topbar { padding: 12px 0; }
+.brand-mark { background: #275bd6; font-family: inherit; font-weight: 700; }
+.hero { padding: 24px 0 20px; gap: 24px; }
+h1 { font-size: clamp(28px, 3vw, 42px); font-weight: 700; letter-spacing: -.035em; margin: 8px 0; }
+h2 { font-size: clamp(22px, 2.5vw, 29px); font-weight: 650; }
+.hero-copy > p { font-size: 14px; }
+.hero-aside { border-color: var(--line); }
+.aside-title { font-size: 18px; font-weight: 650; }
+section { padding-top: 24px; }
+.section-head { margin-bottom: 14px; }
+.kpis { gap: 12px; }
+.kpi { padding: 16px 18px; }
+.kpi-value { font-size: clamp(23px, 2.5vw, 34px); }
+.panel { padding: 19px; }
+.grid { gap: 12px; }
+.priority-panel { background: #eef3ff; border-color: #d4e0f8; }
+.navigation a[aria-current="location"] { color: var(--accent); background: #e7efff; }
+.scenario-label { display: flex; justify-content: space-between; font-weight: 650; gap: 12px; }
+#target-rate { width: 100%; accent-color: var(--accent); margin: 14px 0 24px; min-height: 36px; }
+#target-rate:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+#target-display { color: var(--accent); }
+@media (min-width: 1000px) {
+  body { padding-left: 232px; }
+  .nav-wrap { position: fixed; top: 0; bottom: 0; left: 0; width: 232px; border: 0; border-right: 1px solid var(--line); background: #fff; z-index: 12; }
+  .navigation { margin: 0; padding: 28px 16px; display: flex; flex-direction: column; align-items: stretch; gap: 5px; overflow-y: auto; height: 100%; }
+  .navigation::before { content: "DELIVERYIQ / WORKSPACE"; display: block; font-size: 10px; font-weight: 750; letter-spacing: 1px; color: var(--muted); padding: 5px 10px 20px; }
+  .navigation a { min-height: 44px; padding: 9px 12px; border: 0; border-radius: 7px; white-space: normal; }
+  .navigation a:hover { background: #f0f4fb; }
+  .hero { grid-template-columns: minmax(0,1fr) 250px; }
+}
+@media (max-width: 999px) {
+  html { scroll-padding-top: 64px; }
+  .shell { margin-inline: 20px; }
+  .nav-wrap { background: #fff; }
+  .navigation { gap: 16px; }
+}
+@media (max-width: 600px) {
+  .shell { margin-inline: 16px; }
+  .hero { grid-template-columns: 1fr; padding: 18px 0; }
+  .hero-aside { display: none; }
+  .header-link { display: none; }
+  .kpi { padding: 14px; }
+  .panel { padding: 16px; }
+}
