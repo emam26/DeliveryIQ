@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { percent, days, validateSnapshot, reviewBreakdown, concentration, promiseBands, shortPromiseComparison, regionalRisk, reviewHeatmap, deliveryTarget } from "../site/assets/metrics.mjs";
+import { percent, days, validateSnapshot, reviewBreakdown, concentration, promiseBands, shortPromiseComparison, regionalRisk, reviewHeatmap, deliveryTarget, validateBI, commercialSlice } from "../site/assets/metrics.mjs";
+
+import { syntheticBI } from "./bi_fixture.mjs";
 
 const data = JSON.parse(readFileSync(new URL("../site/data/snapshot.json",import.meta.url),"utf8"));
 test("published snapshot reconciles",()=>{
@@ -47,10 +49,10 @@ test("only the allowlisted static files are published",()=>{
     ".nojekyll","assets","assets/app.mjs","assets/metrics.mjs","assets/styles.css","data","data/snapshot.json","index.html"
   ].sort());
   const html=readFileSync(new URL("index.html",root),"utf8");
-  assert.ok(html.includes('./assets/app.mjs?v=20261207.1'));
-  assert.ok(html.includes('./assets/styles.css?v=20261207.1'));
+  assert.ok(html.includes('./assets/app.mjs?v=20261207.2'));
+  assert.ok(html.includes('./assets/styles.css?v=20261207.2'));
   assert.ok(!html.includes('iframe'));
-  for (const key of ["orders","durationHours","daysLate","promise","regions","reviews","seller","sourceRows","quality","snapshot","schemaVersion"]) assert.ok(Object.hasOwn(data,key));
+  for (const key of ["orders","durationHours","daysLate","promise","regions","reviews","seller","sourceRows","quality","snapshot","schemaVersion","bi"]) assert.ok(Object.hasOwn(data,key));
   assert.deepEqual(Object.keys(data).sort(),["orders","durationHours","daysLate","promise","regions","reviews","seller","sourceRows","quality","snapshot","schemaVersion"].sort());
 });
 
@@ -108,4 +110,27 @@ test("fixed-denominator target math",()=>{
   assert.equal(deliveryTarget(data.orders,90).additional,0);
   assert.equal(deliveryTarget(data.orders,100).remainingLate,0);
   assert.throws(()=>deliveryTarget(data.orders,101));
+});
+
+test("optional commercial data preserves the historical baseline",()=>{
+  assert.equal(validateBI({...data,bi:null}),null);
+  const b=syntheticBI(data);
+  assert.equal(validateBI({...data,bi:b}),b);
+  const result=commercialSlice(b,"2018-02","2018-03");
+  assert.equal(result.orders,70);
+  assert.equal(result.merchandise,700);
+  assert.equal(result.aov,10);
+  assert.equal(result.freightShare,10);
+  assert.equal(result.categories[0].cumulativeShare,60);
+  assert.equal(result.categories[1].cumulativeShare,100);
+  assert.throws(()=>commercialSlice(b,"2018-04","2018-03"));
+});
+test("wrong snapshot, amount, or unexpected private field blocks BI publication",()=>{
+  const b=syntheticBI(data);
+  for(const corrupt of [
+    {...b,provenance:{...b.provenance,validationRun:999}},
+    {...b,overview:{...b.overview,merchandise:1001}},
+    {...b,categories:[{...b.categories[0],customer_id:"private"},...b.categories.slice(1)]},
+    {...b,cohorts:[{month:"2018-02",offset:1,size:40,active:41}]}
+  ])assert.throws(()=>validateBI({...data,bi:corrupt}));
 });
