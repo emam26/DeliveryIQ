@@ -16,7 +16,7 @@ export function syntheticBI(base) {
   ]) stages.push({month:months[3],class:label,all:count,eligible,approval_hours:eligible,dispatch_hours:eligible*2,transit_hours:eligible*3});
   return {
     schemaVersion:1,
-    provenance:{snapshotId:base.snapshot.id,manifestSha256:base.snapshot.manifestSha256,validationRun:base.snapshot.validationRun,validationStatus:base.snapshot.validationStatus,biChecks:7,reconciliation:"passed"},
+    provenance:{snapshotId:base.snapshot.id,manifestSha256:base.snapshot.manifestSha256,validationRun:base.snapshot.validationRun,validationStatus:base.snapshot.validationStatus,biChecks:7,reconciliation:"passed",rawOrdersReconciled:base.orders.all},
     overview:{orders:100,excluded:base.orders.all-100,merchandise:1000,freight:100,customers:95,repeat:5,asOf:"2018-04-30",missingCustomerOrders:0,missingPurchaseMonth:0},
     exclusions:{not_delivered:base.orders.all-base.orders.delivered,missing_items:base.orders.delivered-100},
     monthly,categories,regions,
