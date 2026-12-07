@@ -70,6 +70,22 @@ def ratio(n, d):
     return n / d if d else None
 
 
+def check_derived(raw, expected, label):
+    """Reconcile SQL six-decimal results, including null denominator semantics."""
+    if expected is None:
+        require(raw == "", label + " must be null")
+        return
+    require(raw != "", label + " is missing")
+    actual = Decimal(raw)
+    # Allow half a final decimal unit plus intermediate SQL division rounding.
+    require(actual.is_finite() and abs(actual - expected) <= Decimal("0.00000051"),
+            label + " mismatch")
+
+
+def decimal_ratio(n, d):
+    return Decimal(n) / Decimal(d) if d else None
+
+
 def load(directory):
     manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
     entries = manifest["files"]
@@ -195,6 +211,8 @@ def build(directory, snapshot):
     sql_month = unique(data["commercial_growth"], lambda r: month(r["purchase_month"]), "SQL month")
     require(set(sql_month) == set(monthly_counts) - {""}, "Monthly coverage mismatch")
     monthly = []
+    previous_month = None
+    previous_price = None
     for m in sorted(sql_month):
         row = sql_month[m]
         count, price, freight = by_month[m]
@@ -209,6 +227,15 @@ def build(directory, snapshot):
         else:
             require(not any(row[k] for k in ("merchandise_value_brl", "freight_value_brl",
                                             "gross_order_value_brl")), "Empty month has amounts")
+        check_derived(row["merchandise_aov_brl"],
+                      decimal_ratio(price, count * 100), "Monthly AOV")
+        check_derived(row["freight_to_merchandise"],
+                      decimal_ratio(freight, price), "Monthly freight ratio")
+        growth = (decimal_ratio(price - previous_price, previous_price)
+                  if count and previous_price is not None and previous_month is not None
+                  and month_number(m) - month_number(previous_month) == 1 else None)
+        check_derived(row["mom_merchandise_growth"], growth, "Monthly MoM growth")
+        previous_month, previous_price = m, price if count else None
         monthly.append({"month": m, "orders": count, "all_orders": monthly_counts[m],
                         "merchandise": amount(price) if count else None,
                         "freight": amount(freight) if count else None})
@@ -242,10 +269,15 @@ def build(directory, snapshot):
             pareto_totals[cat][i] += value
     sql_pareto = unique(data["category_pareto"], lambda r: r["category"], "SQL Pareto")
     require(set(sql_pareto) == set(pareto_totals), "Pareto category coverage mismatch")
+    total_price = sum(p[0] for p in pareto_totals.values())
     for cat, (price, freight, count) in pareto_totals.items():
         row = sql_pareto[cat]
         require((cents(row["merchandise_value_brl"]), cents(row["freight_value_brl"]),
                  integer(row["item_count"])) == (price, freight, count), "Pareto totals mismatch")
+        cumulative = sum(p[0] for p in pareto_totals.values() if p[0] >= price)
+        check_derived(row["value_share"], decimal_ratio(price, total_price), "Pareto value share")
+        check_derived(row["cumulative_value_share"], decimal_ratio(cumulative, total_price),
+                      "Pareto cumulative share")
 
     # Demand volume is placed orders, including orders subsequently cancelled.
     observed = sorted(m for m in monthly_counts if m)

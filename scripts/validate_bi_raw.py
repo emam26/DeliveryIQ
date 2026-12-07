@@ -54,12 +54,17 @@ def parse_purchase(raw):
 
 
 def raw_reconcile(orders, items, customers, commercial_rows):
-    canonical = {}
-    for row in orders:
-        canonical.setdefault(row["order_id"], row)
-    customer_lookup = {}
-    for row in customers:
-        customer_lookup.setdefault(row["customer_id"], row)
+    # Ambiguous identities must be resolved explicitly, never silently deduplicated.
+    canonical = unique(orders, lambda r: r["order_id"], "raw order key")
+    customer_lookup = unique(customers, lambda r: r["customer_id"], "raw customer key")
+    require(all(k.strip() and k == k.strip() for k in canonical),
+            "Blank or whitespace-padded raw order key")
+    require(all(k.strip() and k == k.strip() for k in customer_lookup),
+            "Blank or whitespace-padded raw customer key")
+    orphan_orders = sum(r["customer_id"] not in customer_lookup for r in orders)
+    orphan_items = sum(r["order_id"] not in canonical for r in items)
+    require(orphan_orders == 0, f"Orphan order/customer references: {orphan_orders}")
+    require(orphan_items == 0, f"Orphan item/order references: {orphan_items}")
     expected = unique(commercial_rows, lambda r: r["order_id"], "BI order")
     require(set(canonical) == set(expected), "Raw canonical order set mismatch")
     by_order = defaultdict(lambda: defaultdict(list))
@@ -122,7 +127,8 @@ def validate(raw_directory, baseline_directory, bi_directory):
             old["source_manifest_sha256"] == provenance["source_manifest_sha256"],
             "Baseline and BI source identity differ")
     source_rows = baseline["source_provenance.csv"]
-    hashes = {r["source_filename"]: r["source_sha256"] for r in source_rows}
+    sources = unique(source_rows, lambda r: r["source_filename"], "source manifest filename")
+    hashes = {name: r["source_sha256"] for name, r in sources.items()}
     require(set(hashes) == SOURCES, "Unexpected six-file source inventory")
     for name, digest in hashes.items():
         with (raw_directory / name).open("rb") as stream:

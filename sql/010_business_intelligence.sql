@@ -11,7 +11,7 @@ WITH previous AS (
 )
 SELECT purchase_month, all_orders, commercial_orders, excluded_orders,
  merchandise_value_brl, freight_value_brl, gross_order_value_brl, merchandise_aov_brl,
- CAST(freight_value_brl / NULLIF(merchandise_value_brl,0) AS decimal(18,6)) AS freight_to_merchandise,
+ CAST(CAST(freight_value_brl AS decimal(28,2)) / NULLIF(CAST(merchandise_value_brl AS decimal(28,2)),0) AS decimal(18,6)) AS freight_to_merchandise,
  CASE WHEN DATEDIFF(month,previous_month,purchase_month)=1
       THEN CAST((CAST(merchandise_value_brl AS decimal(28,2))-
                  CAST(previous_value AS decimal(28,2)))/NULLIF(CAST(previous_value AS decimal(28,2)),0)
@@ -27,13 +27,14 @@ WITH amounts AS (
  FROM reporting.vw_commercial_category GROUP BY category
 ), shares AS (
  SELECT *, SUM(merchandise_value_brl) OVER () AS total,
- SUM(merchandise_value_brl) OVER (ORDER BY merchandise_value_brl DESC,category
-      ROWS UNBOUNDED PRECEDING) AS cumulative_value
+ -- RANGE includes equal-value peers, matching DAX.
+ SUM(merchandise_value_brl) OVER (ORDER BY merchandise_value_brl DESC
+      RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS cumulative_value
  FROM amounts
 )
 SELECT category, merchandise_value_brl, freight_value_brl, item_count,
- CAST(merchandise_value_brl/NULLIF(total,0) AS decimal(18,6)) AS value_share,
- CAST(cumulative_value/NULLIF(total,0) AS decimal(18,6)) AS cumulative_value_share
+ CAST(CAST(merchandise_value_brl AS decimal(28,2))/NULLIF(CAST(total AS decimal(28,2)),0) AS decimal(18,6)) AS value_share,
+ CAST(CAST(cumulative_value AS decimal(28,2))/NULLIF(CAST(total AS decimal(28,2)),0) AS decimal(18,6)) AS cumulative_value_share
 FROM shares;
 GO
 

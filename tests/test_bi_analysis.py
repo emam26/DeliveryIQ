@@ -50,12 +50,14 @@ def fixture():
     growth = [
         {"purchase_month": m, "all_orders": total, "commercial_orders": count,
          "excluded_orders": total-count, "merchandise_value_brl": price,
-         "freight_value_brl": freight, "gross_order_value_brl": gross}
-        for m, total, count, price, freight, gross in [
-            ("2018-01-01", 1, 1, 100, 10, 110),
-            ("2018-02-01", 2, 2, 50, 9, 59),
-            ("2018-03-01", 3, 2, 90, 11, 101),
-            ("2018-04-01", 1, 0, "", "", ""),
+         "freight_value_brl": freight, "gross_order_value_brl": gross,
+         "merchandise_aov_brl": aov, "freight_to_merchandise": ratio,
+         "mom_merchandise_growth": mom}
+        for m, total, count, price, freight, gross, aov, ratio, mom in [
+            ("2018-01-01", 1, 1, 100, 10, 110, 100, "0.100000", ""),
+            ("2018-02-01", 2, 2, 50, 9, 59, 25, "0.180000", "-0.500000"),
+            ("2018-03-01", 3, 2, 90, 11, 101, 45, "0.122222", "0.800000"),
+            ("2018-04-01", 1, 0, "", "", "", "", "", ""),
         ]
     ]
     category = [
@@ -124,9 +126,9 @@ def fixture():
         "customer_repeat": [{"identified_customers": 3, "repeat_customers": 1}],
         "category_pareto": [
             {"category": "A", "merchandise_value_brl": 110, "freight_value_brl": 15,
-             "item_count": 3},
+             "item_count": 3, "value_share": "0.458333", "cumulative_value_share": "1.000000"},
             {"category": "B", "merchandise_value_brl": 130, "freight_value_brl": 15,
-             "item_count": 3},
+             "item_count": 3, "value_share": "0.541667", "cumulative_value_share": "0.541667"},
         ],
         "delivery_stages": stages,
         "stage_summary": stage_summary,
@@ -214,6 +216,43 @@ class BIAnalysisTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Duplicate order"):
                 build(path, BASE)
 
+    def test_each_derived_metric_is_independently_reconciled(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            for table, row, field, value in [
+                ("commercial_growth", 0, "merchandise_aov_brl", "100.01"),
+                ("commercial_growth", 1, "freight_to_merchandise", "0.19"),
+                ("commercial_growth", 1, "mom_merchandise_growth", "0.50"),
+                ("commercial_growth", 0, "mom_merchandise_growth", "0"),
+                ("commercial_growth", 3, "merchandise_aov_brl", "0"),
+                ("category_pareto", 0, "value_share", "0.46"),
+                ("category_pareto", 1, "cumulative_value_share", "1"),
+            ]:
+                with self.subTest(field=field, value=value):
+                    rows = fixture()
+                    rows[table][row][field] = value
+                    write_fixture(path, rows)
+                    with self.assertRaisesRegex(ValueError, "Monthly|Pareto"):
+                        build(path, BASE)
+
+    def test_tied_pareto_sql_endpoint(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            rows = fixture()
+            rows["commercial_item"][0]["price"] = 70
+            rows["commercial_item"][1]["price"] = 30
+            rows["commercial_category"][0]["merchandise_value_brl"] = 70
+            rows["commercial_category"][1]["merchandise_value_brl"] = 30
+            for row in rows["category_pareto"]:
+                row.update(merchandise_value_brl=120, value_share="0.500000",
+                           cumulative_value_share="1.000000")
+            write_fixture(path, rows)
+            self.assertEqual(build(path, BASE)["overview"]["merchandise"], 240)
+            rows["category_pareto"][0]["cumulative_value_share"] = "0.500000"
+            write_fixture(path, rows)
+            with self.assertRaisesRegex(ValueError, "Pareto cumulative share"):
+                build(path, BASE)
+
     def test_sql_reconciliation_gate(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)
@@ -258,6 +297,20 @@ class RawReconciliationTests(unittest.TestCase):
         bi[0]["merchandise_value"] = "10.04"
         with self.assertRaisesRegex(ValueError, "Raw order money mismatch"):
             raw_reconcile(orders, items, customers, bi)
+
+    def test_duplicate_and_orphan_raw_keys_fail_closed(self):
+        order = {"order_id": "a", "customer_id": "c1"}
+        customer = {"customer_id": "c1"}
+        item = {"order_id": "missing"}
+        for orders, items, customers, message in [
+            ([order, order], [], [customer], "Duplicate raw order key"),
+            ([order], [], [customer, customer], "Duplicate raw customer key"),
+            ([order], [], [], "Orphan order/customer"),
+            ([order], [item], [customer], "Orphan item/order"),
+        ]:
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(ValueError, message):
+                    raw_reconcile(orders, items, customers, [])
 
     def test_baseline_executive_report(self):
         source = Path(__file__).resolve().parents[1] / "site/data/snapshot.json"

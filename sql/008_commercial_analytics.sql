@@ -57,7 +57,8 @@ SELECT purchase_month, COUNT_BIG(*) AS all_orders,
        SUM(merchandise_value) AS merchandise_value_brl,
        SUM(freight_value) AS freight_value_brl,
        SUM(CAST(merchandise_value + freight_value AS decimal(28,2))) AS gross_order_value_brl,
-       SUM(merchandise_value) / NULLIF(COUNT_BIG(merchandise_value), 0) AS merchandise_aov_brl
+       CAST(CAST(SUM(merchandise_value) AS decimal(28,2)) /
+            NULLIF(COUNT_BIG(merchandise_value), 0) AS decimal(28,6)) AS merchandise_aov_brl
 FROM analytics.vw_commercial_order
 GROUP BY purchase_month;
 GO
