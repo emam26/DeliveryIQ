@@ -128,7 +128,7 @@ test("optional commercial data preserves the historical baseline",()=>{
 test("wrong snapshot, amount, or unexpected private field blocks BI publication",()=>{
   const b=syntheticBI(data);
   for(const corrupt of [
-    {...b,provenance:{...b.provenance,validationRun:999}},
+    {...b,provenance:{...b.provenance,manifestSha256:"b".repeat(64)}},
     {...b,overview:{...b.overview,merchandise:1001}},
     {...b,categories:[{...b.categories[0],customer_id:"private"},...b.categories.slice(1)]},
     {...b,cohorts:[{month:"2018-02",offset:1,size:40,active:41}]}
