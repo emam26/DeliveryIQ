@@ -1,4 +1,4 @@
-import { percent, days, validateSnapshot, concentration, promiseBands, shortPromiseComparison, regionalRisk, reviewHeatmap } from "./metrics.mjs?v=20261129.2";
+import { percent, days, validateSnapshot, concentration, promiseBands, shortPromiseComparison, regionalRisk, reviewHeatmap, deliveryTarget } from "./metrics.mjs?v=20261207.1";
 
 const nf = new Intl.NumberFormat("en-US");
 const n = value => nf.format(value);
@@ -199,6 +199,20 @@ function render(d) {
     kpi("Top 10 share",pct(percent(d.seller.top10LateAttributions,d.seller.lateAttributions)),n(d.seller.top10LateAttributions)+" / "+n(d.seller.lateAttributions)+" late attributions"));
   renderReviewHeatmap(d);
   set("review-coverage",...d.reviews.map(g=>bar(g.group,g.usable/g.eligible*100,100,pct(percent(g.usable,g.eligible)),n(g.eligible-g.usable)+" without usable review · "+n(g.eligible)+" eligible")));
+  const updateTarget=()=>{
+    const result=deliveryTarget(o,Number(get("target-rate").value));
+    get("target-display").textContent=result.target+"%";
+    set("scenario-results",
+      kpi("Required additional on-time orders",n(result.additional),"Same eligible population"),
+      kpi("Remaining late orders",n(result.remainingLate),"At or above the target"),
+      kpi("Late orders to recover",pct(result.recoveryPercent),"Share of historical late orders"));
+  };
+  get("target-rate").addEventListener("input",updateTarget);updateTarget();
+  const links=[...document.querySelectorAll(".navigation a")];
+  const active=()=>{const current=location.hash||"#overview";
+    links.forEach(link=>{if(link.getAttribute("href")===current)link.setAttribute("aria-current","location");else link.removeAttribute("aria-current");});
+  };
+  window.addEventListener("hashchange",active);active();
   const totalRows=d.sourceRows.reduce((s,r)=>s+r.rows,0);
   set("source-rows",table(["Source","Rows"],d.sourceRows.map(r=>[r.name,n(r.rows)]),["Total staged records",n(totalRows)]),
     element("p","note","Historical purchase cohorts: "+d.snapshot.period+"."));
@@ -218,7 +232,7 @@ function reportError(message,error) {
 async function start() {
   let data;
   try {
-    const response=await fetch(new URL("../data/snapshot.json?v=20261129.2",import.meta.url),{cache:"no-cache"});
+    const response=await fetch(new URL("../data/snapshot.json?v=20261207.1",import.meta.url),{cache:"no-cache"});
     if(!response.ok)throw new Error("Snapshot HTTP "+response.status);
     data=validateSnapshot(await response.json());
   }catch(error) {
