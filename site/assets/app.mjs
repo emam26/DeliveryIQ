@@ -225,7 +225,7 @@ const pretty = value => value.replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCa
 function tableScroll(headers,rows) {
   const wrap=element("div","scroll-table");wrap.append(table(headers,rows));return wrap;
 }
-function lineChart(rows,key,format,title) {
+function lineChart(rows,key,format,title,exactFormat=format) {
   const wrap=element("div","trend-wrap");
   const points=rows.map((r,i)=>({label:r.month,value:r[key],i}));
   const values=points.filter(p=>p.value!==null && Number.isFinite(p.value));
@@ -245,7 +245,7 @@ function lineChart(rows,key,format,title) {
   for(const p of points){
     const valid=p.value!==null&&Number.isFinite(p.value);
     if(valid){
-      const adjacent=previous!==null&&p.i===previous+1;
+      const adjacent=previous!==null&&p.i===previous+1&&((Number(p.label.slice(0,4))*12+Number(p.label.slice(5)))-(Number(points[previous].label.slice(0,4))*12+Number(points[previous].label.slice(5))))===1;
       path+=(adjacent?"L":"M")+x(p.i)+" "+y(p.value)+" ";
       previous=p.i;
     }else previous=null;
@@ -254,10 +254,10 @@ function lineChart(rows,key,format,title) {
   svg.append(svgEl("path",{d:path,fill:"none",stroke:"var(--blue)","stroke-width":"3","stroke-linecap":"round","stroke-linejoin":"round"}));
   for(const p of values){
     const dot=svgEl("circle",{cx:x(p.i),cy:y(p.value),r:3.5,class:"plot-point"});
-    dot.append(svgEl("title",{},p.label+" · "+format(p.value)));svg.append(dot);
+    dot.append(svgEl("title",{},p.label+" · "+exactFormat(p.value)));svg.append(dot);
   }
   const details=element("details","chart-data");
-  details.append(element("summary",null,"View chart data"),tableScroll(["Month",title],points.map(p=>[p.label,p.value===null?"—":format(p.value)])));
+  details.append(element("summary",null,"View chart data"),tableScroll(["Month",title],points.map(p=>[p.label,p.value===null?"—":exactFormat(p.value)])));
   wrap.append(svg,details);return wrap;
 }
 function showCommercial(b) {
@@ -280,7 +280,7 @@ function showCommercial(b) {
       kpi("Freight value",result.orders?currency(result.freight):"—","Customer-facing freight charges, not logistics cost"),
       kpi("Gross order value",result.orders?currency(result.merchandise+result.freight):"—","Merchandise + freight; not payments or profit"),
       kpi("Freight / merchandise",pct(result.freightShare),"Charges relative to merchandise value"));
-    set("sales-trend",lineChart(result.monthly,"merchandise",v=>v>=1000?"R$"+fixed(v/1000,0)+"k":currency(v),"Merchandise value"));
+    set("sales-trend",lineChart(result.monthly,"merchandise",v=>v>=1000?"R$"+fixed(v/1000,0)+"k":currency(v),"Merchandise value",currency));
     const max=result.categories[0]?.merchandise??0;
     set("sales-pareto",...(result.categories.length?result.categories.slice(0,12).map(r=>bar(pretty(r.category),r.merchandise,max,currency(r.merchandise),n(r.items)+" items · "+pct(r.cumulativeShare)+" cumulative share")):[element("p","muted","No eligible categories in this period.")]));
     const byMonth=new Map(b.monthly.map(r=>[r.month,r]));
@@ -298,7 +298,14 @@ function showCommercial(b) {
     }
     set("sales-states",tableScroll(["State","Orders","Merchandise","Late rate"],[...regions.values()].sort((a,b)=>b.merchandise-a.merchandise).map(r=>[r.state,n(r.orders),currency(r.merchandise/100),r.eligible>=30?pct(percent(r.late,r.eligible)):"— (<30)"])));
   };
-  get("sales-start").addEventListener("change",draw);get("sales-end").addEventListener("change",draw);
+  get("sales-start").addEventListener("change",()=>{
+    if(get("sales-start").value>get("sales-end").value)get("sales-end").value=get("sales-start").value;
+    draw();
+  });
+  get("sales-end").addEventListener("change",()=>{
+    if(get("sales-end").value<get("sales-start").value)get("sales-start").value=get("sales-end").value;
+    draw();
+  });
   get("sales-reset").addEventListener("click",()=>{get("sales-start").value=first;get("sales-end").value=last;draw();});
   set("sales-exclusions",tableScroll(["Reason","Orders"],Object.entries(b.exclusions).map(([reason,count])=>[pretty(reason),n(count)])));
   draw();get("sales-unavailable").hidden=true;get("sales-content").hidden=false;
@@ -376,6 +383,7 @@ function routeDashboard(){
     quality:["Data quality & evidence","Inspect source provenance, exclusions and analytical evidence."]
   };
   const requested=location.hash.slice(1);
+  if(requested==="main" && document.querySelector(".navigation a[aria-current='page']"))return;
   const selected=Object.hasOwn(pages,requested)?requested:"overview";
   for(const section of document.querySelectorAll("#dashboard > section"))section.hidden=section.id!==selected;
   for(const link of document.querySelectorAll(".navigation a")){
@@ -383,6 +391,7 @@ function routeDashboard(){
     else link.removeAttribute("aria-current");
   }
   get("page-title").textContent=pages[selected][0];get("page-description").textContent=pages[selected][1];
+  document.title="DeliveryIQ | "+pages[selected][0];
 }
 function renderBusiness(d){
   const b=validateBI(d);
