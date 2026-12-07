@@ -83,7 +83,8 @@ def report(snapshot):
         if (p["snapshotId"], p["manifestSha256"]) != (
             base["id"], base["manifestSha256"]
         ) or p["reconciliation"] != "passed" or p["biChecks"] != 7 or (
-            p["validationStatus"] not in {"Passed","Warning"}
+            p["validationStatus"] not in {"Passed","Warning"} or
+            p.get("rawOrdersReconciled") != orders["all"]
         ):
             raise ValueError("BI evidence does not match the delivery snapshot")
         if o["orders"] + o["excluded"] != orders["all"]:
