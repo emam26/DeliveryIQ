@@ -25,7 +25,7 @@ test("desktop and mobile render DeliveryIQ at its project subpath",async()=>{
   let browser;
   try {
     browser=await chromium.launch({headless:true});
-    for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
+    for(const viewport of [{width:1440,height:900},{width:1280,height:900},{width:390,height:844}]){
       const page=await browser.newPage({viewport});
       const errors=[];
       page.on("pageerror",error=>errors.push(error.message));
@@ -66,13 +66,23 @@ test("desktop and mobile render DeliveryIQ at its project subpath",async()=>{
         const base=JSON.parse(await readFile(new URL("data/snapshot.json",root),"utf8"));
         if(base.bi==null)assert.equal(await page.locator("#sales-unavailable").isVisible(),true);
         await openPage("forecast");
+        await page.goBack();
+        await page.waitForSelector("#sales:not([hidden])",{state:"visible"});
+        assert.equal(await page.locator('.navigation a[href="#sales"]').getAttribute("aria-current"),"page");
+        await page.goForward();
+        await page.waitForSelector("#forecast:not([hidden])",{state:"visible"});
+        const overviewLink=page.locator('.navigation a[href="#overview"]');
+        await overviewLink.focus();
+        await overviewLink.press("Enter");
+        await page.waitForSelector("#overview:not([hidden])",{state:"visible"});
+        assert.equal(await overviewLink.getAttribute("aria-current"),"page");
         assert.deepEqual(errors,[]);
       }finally{await page.close();}
     }
     // Exercise the populated commercial views using a synthetic, intercepted fixture.
     // This fixture is never written into the deployed site.
     const base=JSON.parse(await readFile(new URL("data/snapshot.json",root),"utf8"));
-    for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
+    for(const viewport of [{width:1440,height:900},{width:1280,height:900},{width:390,height:844}]){
       const page=await browser.newPage({viewport});
       const errors=[];page.on("pageerror",error=>errors.push(error.message));
       try{

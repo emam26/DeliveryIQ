@@ -185,3 +185,36 @@ completion without a defined checklist.
 ## Review corrections after CI run #28
 
 Redeploy 008 and 010 before the BI export. Verify tied Pareto categories share one cumulative endpoint across SQL, DAX and browser. Test exact/null derived metrics; raw duplicate and orphan order/customer/item references now block the raw gate instead of silently choosing a first record. Resolve any legitimate source exceptions explicitly rather than bypassing the check. Public retention uses null for observed withheld cells (nonzero active or inactive counts below 30); no row means unobserved. Verify zero and full retention remain distinct. This rule does not establish aggregate privacy for all tables: review small RFM/category/state groups, complementary disclosures and source redistribution before publication. Native private Power BI cohorts remain unsuppressed and must not be published without the same review.
+
+
+## Offline Git checkout recovery (when GitHub DNS fails in Codex)
+
+The PR #4 CI workflow includes a same-repository recovery job that generates
+a full Git bundle of the exact PR head and its main base, verifies it, and
+performs a test clone. Download the `DeliveryIQ-v2-recovery-<head-sha>`
+artifact from the matching Actions run only after the recovery job succeeds.
+Extract the ZIP on the host. It includes `DeliveryIQ-v2.bundle`, its SHA-256
+and `revision.txt`. This contains tracked Git history, **not** local raw files,
+SQL configuration, credentials, or installed tools. No artifact is sent to Pages.
+
+In ordinary PowerShell, after confirming the intended workspace is empty:
+
+```powershell
+$bundle = "$env:USERPROFILE\Downloads\DeliveryIQ-v2-recovery\DeliveryIQ-v2.bundle"
+$expectedHash = ((Get-Content "$bundle.sha256") -split '\s+')[0]
+if ((Get-FileHash $bundle -Algorithm SHA256).Hash.ToLower() -ne $expectedHash.ToLower()) { throw "Bundle checksum mismatch" }
+git clone --branch feature/ecommerce-bi-v2 $bundle F:\DeliveryIQ
+if ($LASTEXITCODE -ne 0) { throw "Bundle clone failed" }
+Set-Location F:\DeliveryIQ
+$expected = (Get-Content (Join-Path (Split-Path $bundle) "revision.txt")).Trim()
+if ((git rev-parse HEAD).Trim() -ne $expected) { throw "Wrong branch revision" }
+git remote set-url origin https://github.com/emam26/DeliveryIQ.git
+git status --short
+```
+
+Adjust only the downloaded artifact path. Never overwrite a nonempty checkout.
+When network is restored, fetch from origin and verify the branch head before
+committing. Restore the verified raw sources and local .env separately;
+do not import configuration from another repository. The CI browser tests now
+include 1440px, 1280px and 390px widths plus back/forward and keyboard link
+activation; manual screen-reader and full accessibility checks still apply.
