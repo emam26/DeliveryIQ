@@ -47,3 +47,24 @@ on_time_rate + late_rate = 1, subject only to numeric tolerance
 
 Duration-eligible orders need not equal delivery-eligible orders because the two
 cohorts require different timestamp pairs.
+
+## Proposed v2 commercial definitions (source implemented, runtime verification pending)
+
+| Measure | Definition / scope |
+| --- | --- |
+| Commercial-eligible order | Delivered canonical order, valid purchase timestamp, at least one canonical item and all item prices/freight valid nonnegative exact cents; invalid or duplicate items exclude the entire order |
+| Merchandise value (BRL) | Sum of eligible item prices; not Olist recognized revenue |
+| Freight value (BRL) | Sum of eligible item freight charges; not actual carrier cost |
+| Gross order value | Merchandise + freight; not net revenue or settlement |
+| Merchandise AOV | Merchandise / commercial-eligible orders; null when denominator zero |
+| MoM growth | Current merchandise / prior consecutive month minus one; null for missing/zero baseline; boundary months may be incomplete |
+| Repeat purchase rate | Distinct identified customers with >=2 eligible orders / identified customers; first observed, not lifetime behavior |
+| RFM | Historical as-of last observed valid purchase date; 90-day recency, one versus repeat orders, monetary band relative to median |
+| Retention | Active distinct customers in cohort offset / original first-observed cohort size; observed interior months, unavailable future months blank; minimum 30 for public cohort matrix |
+| Stage duration | Hours between purchase, approval, dispatch and customer delivery among complete monotonic sequences; exclusions separate |
+| Demand | Placed orders by purchase month, including later cancellations; first/last observed month excluded from backtesting |
+| Target scenario | Minimum extra historical late orders converted to on-time to reach a selected percentage at fixed eligible volume; not a causal effect |
+
+The new BI export retains separate validation run and matching source snapshot
+identity; raw-source exact-cent and cross-engine checks are required before
+publishing. See [BI v2 handoff](BI_V2_HANDOFF.md).
