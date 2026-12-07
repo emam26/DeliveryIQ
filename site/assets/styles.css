@@ -281,3 +281,61 @@ section { padding-top: 24px; }
   .kpi { padding: 14px; }
   .panel { padding: 16px; }
 }
+
+
+/* Distinct commercial BI identity: horizontal navigation, slate and teal.
+   RCM360 uses a separate lavender sidebar visual system. */
+:root {
+  --ink: #173044; --muted: #4c6573; --line: #d8e3e9;
+  --canvas: #f2f6f8; --surface: #ffffff; --accent: #116b78;
+  --blue: #238497; --track: #e4edf0; --gray: #a7b9c1;
+}
+html { scroll-padding-top: 68px; }
+body { padding-left: 0; }
+.shell { width: min(1440px, calc(100% - 48px)); margin-inline: auto; }
+.topbar { border-bottom: 1px solid var(--line); }
+.brand-mark { background: #116b78; }
+.nav-wrap {
+  position: sticky; top: 0; bottom: auto; left: auto; width: auto;
+  border: 0; background: #122d40; color: white; z-index: 12;
+}
+.navigation {
+  flex-direction: row; align-items: center; padding: 0; gap: 8px;
+  height: auto; overflow-x: auto; overflow-y: hidden;
+}
+.navigation::before { display: none; content: none; }
+.navigation a {
+  color: #d4e2ea; min-height: 50px; padding: 8px 14px; border: 0;
+  border-bottom: 3px solid transparent; border-radius: 0; white-space: nowrap;
+}
+.navigation a[aria-current="location"] {
+  color: white; background: #21485a; border-bottom-color: #60c7cb;
+}
+.navigation a:hover, .navigation a:focus-visible {
+  color: white; background: #21485a; border-bottom-color: #60c7cb;
+}
+.navigation a:focus-visible { outline-color: #ffffff; }
+.hero { grid-template-columns: minmax(0,1fr) minmax(220px,300px); }
+.kpi, .panel { border-radius: 8px; }
+.priority-panel { background: #e9f4f4; border-color: #d1e5e7; }
+.scatter-frame { background: #f5f8fa; }
+.plot-grid { stroke: var(--line); }
+.plot-axis { stroke: #78929f; }
+.plot-tick, .plot-label { fill: var(--muted); }
+.plot-benchmark { stroke: var(--accent); }
+.plot-benchmark-label { fill: var(--accent); }
+.plot-point { fill: var(--blue); stroke: white; }
+.priority-point { fill: var(--red); }
+.plot-point-label { stroke: #f5f8fa; }
+.heat-cell { color: #143e48; }
+.heat-1 { background: #e9f3f4; }
+.heat-2 { background: #cde6e8; }
+.heat-3 { background: #a8d5d9; }
+.heat-4 { background: #80bdc3; }
+.heat-5 { background: #116b78; color: white; }
+.heat-key { border-color: #94b8bf; }
+@media (max-width: 600px) {
+  .shell { width: calc(100% - 32px); }
+  .hero { grid-template-columns: 1fr; }
+  .navigation a { padding-inline: 10px; }
+}
