@@ -69,3 +69,14 @@ The workflow publishes site/ only. Tests reject unexpected files in that directo
 
 All Power BI Desktop and SQL Server runtime checks must be run in the local
 operator environment. No new SQL or Power BI verification is claimed here.
+
+## v2 development branch
+
+The v2 source uses eight separately routed pages and a soft teal/slate bento design.
+The optional `bi` extension is null until the raw and aggregate reconciliation gates
+pass. Never substitute synthetic fixture values. Sales filters are local to the
+sales page; historical review, cohort, stage, forecast and quality scopes are
+separate. See [the v2 handoff](BI_V2_HANDOFF.md) for commands and release gates.
+The baseline GitHub Pages deployment is unchanged until reviewed changes merge.
+
+The v2 cohort matrix labels observed small active/inactive counts as Withheld, rather than displaying them or implying missing data. Zero means a measured zero; a dash means an unobserved cell. Equal-value product categories share a Pareto endpoint.

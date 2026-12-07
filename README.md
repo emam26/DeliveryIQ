@@ -28,6 +28,23 @@ The analysis found that **93.23% of eligible orders arrived on time**, while lat
 ![Average lateness](https://img.shields.io/badge/Avg._Days_Late-10.62-EF6C00?style=for-the-badge)
 ![Regional concentration](https://img.shields.io/badge/SP_%2B_RJ-50.73%25_of_Late_Orders-1565C0?style=for-the-badge)
 
+## DeliveryIQ 2.0 development (not yet released)
+
+The draft [BI expansion](https://github.com/emam26/DeliveryIQ/pull/4) adds
+commercial sales and freight analysis, product concentration, customer repeat
+purchases/RFM/cohorts, workflow-stage analysis, historical demand forecasting,
+a delivery-target simulator, optional separately sourced payment analysis and a
+Soft UI dashboard. The current verified Snapshot #1 delivery results below
+remain unchanged. The new modules must pass local source/SQL and raw
+reconciliation before public commercial numbers appear.
+
+- [Local completion and verification handoff](docs/BI_V2_HANDOFF.md)
+- [Power BI v2 model and measure sources](powerbi/bi_v2/README.md)
+- [Executive recommendations using existing verified evidence](docs/EXECUTIVE_RECOMMENDATIONS.md)
+
+Excel is intentionally outside this project's scope. Native v2 Power BI
+integration and real-data verification remain pending.
+
 ## Verified Snapshot #1 KPIs
 
 | Metric | Reconciled value |

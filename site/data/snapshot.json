@@ -146,5 +146,6 @@
       "Orders without items"
     ],
     "failedChecks": 0
-  }
+  },
+  "bi": null
 }

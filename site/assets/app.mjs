@@ -1,4 +1,4 @@
-import { percent, days, validateSnapshot, concentration, promiseBands, shortPromiseComparison, regionalRisk, reviewHeatmap } from "./metrics.mjs?v=20261129.2";
+import { percent, days, validateSnapshot, concentration, promiseBands, shortPromiseComparison, regionalRisk, reviewHeatmap, deliveryTarget, validateBI, commercialSlice } from "./metrics.mjs?v=20261207.2";
 
 const nf = new Intl.NumberFormat("en-US");
 const n = value => nf.format(value);
@@ -199,6 +199,15 @@ function render(d) {
     kpi("Top 10 share",pct(percent(d.seller.top10LateAttributions,d.seller.lateAttributions)),n(d.seller.top10LateAttributions)+" / "+n(d.seller.lateAttributions)+" late attributions"));
   renderReviewHeatmap(d);
   set("review-coverage",...d.reviews.map(g=>bar(g.group,g.usable/g.eligible*100,100,pct(percent(g.usable,g.eligible)),n(g.eligible-g.usable)+" without usable review · "+n(g.eligible)+" eligible")));
+  const updateTarget=()=>{
+    const result=deliveryTarget(o,Number(get("target-rate").value));
+    get("target-display").textContent=result.target+"%";
+    set("scenario-results",
+      kpi("Required additional on-time orders",n(result.additional),"Same eligible population"),
+      kpi("Remaining late orders",n(result.remainingLate),"At or above the target"),
+      kpi("Late orders to recover",pct(result.recoveryPercent),"Share of historical late orders"));
+  };
+  get("target-rate").addEventListener("input",updateTarget);updateTarget();
   const totalRows=d.sourceRows.reduce((s,r)=>s+r.rows,0);
   set("source-rows",table(["Source","Rows"],d.sourceRows.map(r=>[r.name,n(r.rows)]),["Total staged records",n(totalRows)]),
     element("p","note","Historical purchase cohorts: "+d.snapshot.period+"."));
@@ -208,6 +217,200 @@ function render(d) {
     table(["Excluded cohort","Orders"],[["Delivery status",n(o.all-o.eligible)],["Delivery duration",n(o.all-o.durationEligible)]]),
     warnings,element("p","note","Validation run #"+d.snapshot.validationRun+". Exclusions and warnings are retained, not converted to zero."));
 }
+
+const brl = new Intl.NumberFormat("en-US",{style:"currency",currency:"BRL",maximumFractionDigits:2});
+const currency = value => value==null?"Not available":brl.format(value);
+const add = rows => rows.reduce((a,b)=>a+b,0);
+const pretty = value => value.replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());
+function tableScroll(headers,rows) {
+  const wrap=element("div","scroll-table");wrap.append(table(headers,rows));return wrap;
+}
+function lineChart(rows,key,format,title,exactFormat=format) {
+  const wrap=element("div","trend-wrap");
+  const points=rows.map((r,i)=>({label:r.month,value:r[key],i}));
+  const values=points.filter(p=>p.value!==null && Number.isFinite(p.value));
+  if(!values.length){wrap.append(element("p","muted","No measured values in this period."));return wrap;}
+  const W=700,H=245,L=70,R=18,T=20,B=40;
+  const maximum=Math.max(1,...values.map(p=>p.value));
+  const x=i=>L+i/Math.max(1,points.length-1)*(W-L-R);
+  const y=v=>H-B-v/maximum*(H-T-B);
+  const svg=svgEl("svg",{viewBox:"0 0 "+W+" "+H,class:"trend-svg",role:"img","aria-label":title+". Values are provided in the accompanying table."});
+  for(let i=0;i<=4;i++){
+    const value=maximum*i/4,py=y(value);
+    svg.append(svgEl("line",{x1:L,y1:py,x2:W-R,y2:py,class:"plot-grid"}),
+      svgEl("text",{x:L-8,y:py+4,"text-anchor":"end",class:"plot-tick"},format(value)));
+  }
+  const step=Math.max(1,Math.ceil(points.length/6));
+  let path="",previous=null;
+  for(const p of points){
+    const valid=p.value!==null&&Number.isFinite(p.value);
+    if(valid){
+      const adjacent=previous!==null&&p.i===previous+1&&((Number(p.label.slice(0,4))*12+Number(p.label.slice(5)))-(Number(points[previous].label.slice(0,4))*12+Number(points[previous].label.slice(5))))===1;
+      path+=(adjacent?"L":"M")+x(p.i)+" "+y(p.value)+" ";
+      previous=p.i;
+    }else previous=null;
+    if(p.i%step===0||p.i===points.length-1)svg.append(svgEl("text",{x:x(p.i),y:H-12,"text-anchor":"middle",class:"plot-tick"},p.label));
+  }
+  svg.append(svgEl("path",{d:path,fill:"none",stroke:"var(--blue)","stroke-width":"3","stroke-linecap":"round","stroke-linejoin":"round"}));
+  for(const p of values){
+    const dot=svgEl("circle",{cx:x(p.i),cy:y(p.value),r:3.5,class:"plot-point"});
+    dot.append(svgEl("title",{},p.label+" · "+exactFormat(p.value)));svg.append(dot);
+  }
+  const details=element("details","chart-data");
+  details.append(element("summary",null,"View chart data"),tableScroll(["Month",title],points.map(p=>[p.label,p.value===null?"—":exactFormat(p.value)])));
+  wrap.append(svg,details);return wrap;
+}
+function showCommercial(b) {
+  if(!b)return;
+  const months=b.monthly.map(r=>r.month).sort();
+  if(!months.length)return;
+  const first=months[0],last=months.at(-1);
+  for(const id of ["sales-start","sales-end"]){
+    get(id).replaceChildren(...months.map(m=>{const option=element("option",null,m);option.value=m;return option;}));
+  }
+  get("sales-start").value=first;get("sales-end").value=last;
+  const draw=()=>{
+    const start=get("sales-start").value,end=get("sales-end").value;
+    if(start>end){get("sales-range-note").textContent="Choose a start month no later than the end month.";return;}
+    const result=commercialSlice(b,start,end);
+    get("sales-range-note").textContent=start+" through "+end+" · "+n(result.orders)+" eligible commercial orders. Boundary months may be incomplete.";
+    set("sales-kpis",kpi("Merchandise value",result.orders?currency(result.merchandise):"—","Excludes freight; not marketplace revenue"),
+      kpi("Commercial orders",n(result.orders),"Delivered orders with complete item values"),
+      kpi("Merchandise AOV",currency(result.aov),"Merchandise value / eligible orders"),
+      kpi("Freight value",result.orders?currency(result.freight):"—","Customer-facing freight charges, not logistics cost"),
+      kpi("Gross order value",result.orders?currency(result.merchandise+result.freight):"—","Merchandise + freight; not payments or profit"),
+      kpi("Freight / merchandise",pct(result.freightShare),"Charges relative to merchandise value"));
+    set("sales-trend",lineChart(result.monthly,"merchandise",v=>v>=1000?"R$"+fixed(v/1000,0)+"k":currency(v),"Merchandise value",currency));
+    const max=result.categories[0]?.merchandise??0;
+    set("sales-pareto",...(result.categories.length?result.categories.slice(0,12).map(r=>bar(pretty(r.category),r.merchandise,max,currency(r.merchandise),n(r.items)+" items · "+pct(r.cumulativeShare)+" cumulative share")):[element("p","muted","No eligible categories in this period.")]));
+    const byMonth=new Map(b.monthly.map(r=>[r.month,r]));
+    const index=m=>Number(m.slice(0,4))*12+Number(m.slice(5));
+    const prior=m=>{const i=index(m)-2;return String(Math.floor(i/12)).padStart(4,"0")+"-"+String(i%12+1).padStart(2,"0");};
+    set("sales-growth",tableScroll(["Month","Merchandise","MoM"],result.monthly.map(r=>{
+      const previous=byMonth.get(prior(r.month))?.merchandise;
+      const growth=previous>0&&r.merchandise!==null?100*(r.merchandise/previous-1):null;
+      return [r.month,currency(r.merchandise),growth===null?"—":fixed(growth)+"%"];
+    })));
+    const regions=new Map();
+    for(const r of b.regions.filter(r=>r.month>=start&&r.month<=end)){
+      const g=regions.get(r.state)||{state:r.state,orders:0,merchandise:0,eligible:0,late:0};
+      g.orders+=r.orders;g.merchandise+=Math.round(r.merchandise*100);g.eligible+=r.eligible;g.late+=r.late;regions.set(r.state,g);
+    }
+    set("sales-states",tableScroll(["State","Orders","Merchandise","Late rate"],[...regions.values()].sort((a,b)=>b.merchandise-a.merchandise).map(r=>[r.state,n(r.orders),currency(r.merchandise/100),r.eligible>=30?pct(percent(r.late,r.eligible)):"— (<30)"])));
+  };
+  get("sales-start").addEventListener("change",()=>{
+    if(get("sales-start").value>get("sales-end").value)get("sales-end").value=get("sales-start").value;
+    draw();
+  });
+  get("sales-end").addEventListener("change",()=>{
+    if(get("sales-end").value<get("sales-start").value)get("sales-start").value=get("sales-end").value;
+    draw();
+  });
+  get("sales-reset").addEventListener("click",()=>{get("sales-start").value=first;get("sales-end").value=last;draw();});
+  set("sales-exclusions",tableScroll(["Reason","Orders"],Object.entries(b.exclusions).map(([reason,count])=>[pretty(reason),n(count)])));
+  draw();get("sales-unavailable").hidden=true;get("sales-content").hidden=false;
+}
+function showCustomers(b){
+  if(!b)return;
+  const o=b.overview;
+  set("customer-kpis",kpi("Identified customers",n(o.customers),"Distinct cross-order customer identity"),
+    kpi("Repeat customers",n(o.repeat),"At least two eligible commercial orders"),
+    kpi("Repeat purchase rate",pct(percent(o.repeat,o.customers)),n(o.missingCustomerOrders)+" orders lack customer identity"));
+  get("rfm-context").textContent="RFM as of "+(o.asOf??"unavailable")+". Recency: 90 days; frequency: one vs repeat; monetary value: relative to the population median. Snapshot behavior, not lifetime customer value.";
+  set("rfm-segments",tableScroll(["Segment","Monetary band","Customers","Orders","Merchandise"],b.segments.map(r=>[r.segment,r.band,n(r.customers),n(r.orders),currency(r.merchandise)])));
+  const matrix=element("table","cohort-table");
+  const head=element("thead"),hr=element("tr");
+  const offsets=Array.from({length:Math.min(13,1+Math.max(0,...b.cohorts.map(r=>r.offset)))},(_,i)=>i);
+  ["Cohort","Size",...offsets.map(i=>"M"+i)].forEach(label=>{const cell=element("th",null,label);cell.scope="col";hr.append(cell);});
+  head.append(hr);matrix.append(head);
+  const body=element("tbody");
+  const periods=[...new Set(b.cohorts.map(r=>r.month))].sort();
+  const cells=new Map(b.cohorts.map(r=>[r.month+":"+r.offset,r]));
+  for(const m of periods){
+    const first=cells.get(m+":0");
+    if(!first)continue;
+    const tr=element("tr"),th=element("th",null,m);th.scope="row";
+    tr.append(th,element("td",null,n(first.size)));
+    for(const offset of offsets){
+      const r=cells.get(m+":"+offset);
+      const withheld=r&&r.active===null;
+      const td=element("td",r&&!withheld?heatClass(percent(r.active,r.size)):"heat-na",
+        withheld?"Withheld":r?pct(percent(r.active,r.size)):"—");
+      if(withheld)td.title="Observed cell suppressed by the small-count publication rule";
+      else if(r)td.title=n(r.active)+" / "+n(r.size)+" customers";
+      tr.append(td);
+    }
+    body.append(tr);
+  }
+  matrix.append(body);
+  set("cohort-matrix",periods.length?matrix:element("p","muted","No cohorts meet the publication threshold."));
+  get("customer-unavailable").hidden=true;get("customer-content").hidden=false;
+}
+function showStages(b){
+  if(!b)return;
+  const groups=["On time","Late","Unclassified"];
+  const fields=["approval_hours","dispatch_hours","transit_hours"];
+  const rows=groups.map(label=>{
+    const group=b.stages.filter(r=>r.class===label),eligible=add(group.map(r=>r.eligible));
+    return [label,n(eligible),...fields.map(key=>eligible?fixed(add(group.map(r=>r[key]))/eligible)+" h":"—")];
+  });
+  set("stage-chart",tableScroll(["Delivery class","Complete stage records","Purchase → approval","Approval → dispatch","Dispatch → delivery"],rows));
+  set("stage-exclusions",tableScroll(["Stage cohort","Orders"],Object.entries(b.stageExclusions).map(([reason,count])=>[reason?pretty(reason):"Complete, monotonic timestamps",n(count)])));
+  get("stages-unavailable").hidden=true;get("stages-content").hidden=false;
+}
+function showForecast(b){
+  if(!b)return;
+  const f=b.forecast;
+  if(f.status!=="evaluated"){
+    get("forecast-unavailable").textContent="Forecast not evaluated: "+pretty(f.status)+". "+n(f.observations)+" interior months available.";return;
+  }
+  const h=f.holdout[f.selected_model];
+  set("forecast-kpis",kpi("Selected model",pretty(f.selected_model),"Selected using earlier validation folds"),
+    kpi("Holdout MAE",fixed(h.mae,0)+" orders",n(h.observations)+" rolling one-step folds"),
+    kpi("Holdout WAPE",h.wape===null?"—":pct(h.wape*100),"Absolute error / actual demand"),
+    kpi("Historical next month",n(Math.round(f.next_orders))+" orders",f.next_month+" · not current demand"));
+  set("forecast-trend",lineChart(f.history,"orders",v=>n(Math.round(v)),"Orders placed"));
+  set("forecast-models",tableScroll(["Model","Validation MAE","Holdout MAE","Holdout WAPE"],Object.entries(f.validation).map(([model,score])=>[pretty(model)+(model===f.selected_model?" (selected)":""),fixed(score.mae),fixed(f.holdout[model].mae),f.holdout[model].wape===null?"—":pct(f.holdout[model].wape*100)])));
+  set("forecast-holdout",tableScroll(["Month","Actual","Predicted"],f.holdout_rows.map(r=>[r.month,n(r.actual),n(Math.round(r.predicted))])));
+  get("forecast-unavailable").hidden=true;get("forecast-content").hidden=false;
+}
+function routeDashboard(){
+  const pages={
+    overview:["Executive overview","A historical view of delivery performance and operational priorities."],
+    sales:["Sales & products","Commercial performance, order value and category concentration."],
+    delivery:["Logistics intelligence","Delivery reliability, promise windows and workflow-stage timing."],
+    regions:["Regions & sellers","Regional risk and seller-level follow-up."],
+    customers:["Customer intelligence","Review patterns, repeat purchases and observed retention."],
+    forecast:["Demand forecasting","Compare historical demand forecasts and temporal holdout accuracy."],
+    scenario:["Scenario planning","Explore hypothetical delivery targets without implying causal effects."],
+    quality:["Data quality & evidence","Inspect source provenance, exclusions and analytical evidence."]
+  };
+  const requested=location.hash.slice(1);
+  if(requested==="main" && document.querySelector(".navigation a[aria-current='page']"))return;
+  const selected=Object.hasOwn(pages,requested)?requested:"overview";
+  for(const section of document.querySelectorAll("#dashboard > section"))section.hidden=section.id!==selected;
+  for(const link of document.querySelectorAll(".navigation a")){
+    if(link.getAttribute("href")==="#"+selected)link.setAttribute("aria-current","page");
+    else link.removeAttribute("aria-current");
+  }
+  get("page-title").textContent=pages[selected][0];get("page-description").textContent=pages[selected][1];
+  document.title="DeliveryIQ | "+pages[selected][0];
+}
+function renderBusiness(d){
+  const b=validateBI(d);
+  get("snapshot-period").textContent=d.snapshot.period;
+  get("snapshot-state").textContent=b?"Delivery run "+d.snapshot.validationRun+" · BI run "+b.provenance.validationRun+" · "+b.provenance.validationStatus:"Delivery reconciled · commercial export pending";
+  showCommercial(b);showCustomers(b);showStages(b);showForecast(b);
+  if(b){
+    const o=b.overview;
+    get("kpis").append(kpi("Merchandise value",currency(o.merchandise),"Eligible delivered orders; BRL"),
+      kpi("Merchandise AOV",currency(o.orders?o.merchandise/o.orders:null),"Merchandise value / commercial orders"),
+      kpi("Repeat purchase rate",pct(percent(o.repeat,o.customers)),"Identified commercial customers"));
+  }
+  window.addEventListener("hashchange",()=>{routeDashboard();if(Object.hasOwn({overview:1,sales:1,delivery:1,regions:1,customers:1,forecast:1,scenario:1,quality:1},location.hash.slice(1)))window.scrollTo({top:0});});
+  routeDashboard();
+}
+
 function reportError(message,error) {
   console.error(message,error);
   const status=get("load-status");
@@ -218,7 +421,7 @@ function reportError(message,error) {
 async function start() {
   let data;
   try {
-    const response=await fetch(new URL("../data/snapshot.json?v=20261129.2",import.meta.url),{cache:"no-cache"});
+    const response=await fetch(new URL("../data/snapshot.json?v=20261207.2",import.meta.url),{cache:"no-cache"});
     if(!response.ok)throw new Error("Snapshot HTTP "+response.status);
     data=validateSnapshot(await response.json());
   }catch(error) {
@@ -227,6 +430,7 @@ async function start() {
   }
   try {
     render(data);
+    renderBusiness(data);
     get("dashboard").hidden=false;
     get("load-status").hidden=true;
   }catch(error) {

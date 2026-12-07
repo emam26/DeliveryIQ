@@ -28,9 +28,12 @@ jobs:
       - name: Check dashboard JavaScript and documented metrics
         run: |
           node --check site/assets/app.mjs
+          node --check site/assets/metrics.mjs
           node --test tests/public_dashboard.test.mjs
       - name: Test aggregate analysis extension with synthetic fixtures
-        run: python3 -m unittest discover -s tests -p 'test_extended_analysis.py'
+        run: |
+          python3 -m unittest discover -s tests -p 'test_extended_analysis.py'
+          python3 -m unittest discover -s tests -p 'test_bi_analysis.py'
       - name: Browser smoke test (desktop and mobile)
         run: |
           npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/deliveryiq-browser" playwright@1.56.1
@@ -41,6 +44,43 @@ jobs:
         uses: actions/upload-pages-artifact@v4
         with:
           path: site
+  recovery-bundle:
+    # Same-repository DeliveryIQ v2 draft PR only; never publish this to Pages.
+    if: github.event_name == 'pull_request' && github.event.pull_request.number == 4 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feature/ecommerce-bi-v2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Build and verify portable Git recovery bundle
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          git cat-file -e "$BASE_SHA^{commit}"
+          git update-ref refs/heads/feature/ecommerce-bi-v2 "$HEAD_SHA"
+          git update-ref refs/heads/main "$BASE_SHA"
+          mkdir -p "$RUNNER_TEMP/deliveryiq-recovery"
+          cd "$RUNNER_TEMP/deliveryiq-recovery"
+          git -C "$GITHUB_WORKSPACE" bundle create "$PWD/DeliveryIQ-v2.bundle" refs/heads/feature/ecommerce-bi-v2 refs/heads/main
+          git -C "$GITHUB_WORKSPACE" bundle verify "$PWD/DeliveryIQ-v2.bundle"
+          git clone --branch feature/ecommerce-bi-v2 "$PWD/DeliveryIQ-v2.bundle" "$RUNNER_TEMP/deliveryiq-bundle-check"
+          test "$(git -C "$RUNNER_TEMP/deliveryiq-bundle-check" rev-parse HEAD)" = "$HEAD_SHA"
+          git -C "$RUNNER_TEMP/deliveryiq-bundle-check" fsck --no-dangling
+          sha256sum DeliveryIQ-v2.bundle > DeliveryIQ-v2.bundle.sha256
+          printf '%s\n' "$HEAD_SHA" > revision.txt
+      - name: Upload recovery bundle (repository history only)
+        uses: actions/upload-artifact@v4
+        with:
+          name: DeliveryIQ-v2-recovery-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/deliveryiq-recovery/
+          retention-days: 14
+          if-no-files-found: error
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: validate

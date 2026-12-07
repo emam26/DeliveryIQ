@@ -1,0 +1,158 @@
+// Create in the new BI model, not the validated v1 PBIP.
+// Measures use the order grain for commercial order metrics and item grain
+// for product/seller metrics. The two facts have no fact-to-fact relationship.
+
+// FactOrder
+All Orders = COUNTROWS(FactOrder)
+
+Commercial Orders =
+CALCULATE(COUNTROWS(FactOrder),FactOrder[commercial_eligible]=TRUE())
+
+Commercial Exclusions = [All Orders]-[Commercial Orders]
+
+Merchandise Value BRL = SUM(FactOrder[merchandise_value])
+
+Freight Value BRL = SUM(FactOrder[freight_value])
+
+Gross Order Value BRL = [Merchandise Value BRL]+[Freight Value BRL]
+
+Merchandise AOV BRL = DIVIDE([Merchandise Value BRL],[Commercial Orders])
+
+Freight to Merchandise = DIVIDE([Freight Value BRL],[Merchandise Value BRL])
+
+Merchandise Previous Month =
+CALCULATE([Merchandise Value BRL],DATEADD(DimDate[Date],-1,MONTH))
+
+Merchandise MoM =
+VAR Previous = [Merchandise Previous Month]
+RETURN IF(NOT ISBLANK([Merchandise Value BRL]),
+    DIVIDE([Merchandise Value BRL]-Previous,Previous))
+
+Merchandise Previous Year =
+CALCULATE([Merchandise Value BRL],SAMEPERIODLASTYEAR(DimDate[Date]))
+
+Merchandise YoY =
+VAR Previous = [Merchandise Previous Year]
+RETURN IF(NOT ISBLANK([Merchandise Value BRL]),
+    DIVIDE([Merchandise Value BRL]-Previous,Previous))
+
+Merchandise YTD =
+TOTALYTD([Merchandise Value BRL],DimDate[Date])
+
+Delivery Eligible Orders =
+CALCULATE([All Orders],FactOrder[is_delivery_eligible]=TRUE())
+
+On-Time Orders =
+CALCULATE([Delivery Eligible Orders],FactOrder[is_late]=FALSE())
+
+Late Orders =
+CALCULATE([Delivery Eligible Orders],FactOrder[is_late]=TRUE())
+
+On-Time Rate = DIVIDE([On-Time Orders],[Delivery Eligible Orders])
+
+Late Rate = DIVIDE([Late Orders],[Delivery Eligible Orders])
+
+Stage Eligible Orders =
+CALCULATE([All Orders],FactOrder[stage_eligible]=TRUE())
+
+Stage Excluded Orders = [All Orders]-[Stage Eligible Orders]
+
+Mean Approval Hours =
+CALCULATE(AVERAGE(FactOrder[approval_hours]),FactOrder[stage_eligible]=TRUE())
+
+Mean Dispatch Hours =
+CALCULATE(AVERAGE(FactOrder[dispatch_hours]),FactOrder[stage_eligible]=TRUE())
+
+Mean Transit Hours =
+CALCULATE(AVERAGE(FactOrder[transit_hours]),FactOrder[stage_eligible]=TRUE())
+
+Commercial Identified Customers =
+CALCULATE(DISTINCTCOUNTNOBLANK(FactOrder[customer_unique_id]),
+    FactOrder[commercial_eligible]=TRUE())
+
+Repeat Customers in Selected Period =
+VAR Customers =
+    CALCULATETABLE(
+        FILTER(VALUES(FactOrder[customer_unique_id]),
+            NOT ISBLANK(FactOrder[customer_unique_id])),
+        FactOrder[commercial_eligible]=TRUE())
+RETURN COUNTROWS(FILTER(Customers,CALCULATE([Commercial Orders])>=2))
+
+Repeat Rate in Selected Period =
+DIVIDE([Repeat Customers in Selected Period],[Commercial Identified Customers])
+
+// FactItem; never sum attributed orders across categories/sellers.
+Item Merchandise BRL = SUM(FactItem[price])
+
+Item Freight BRL = SUM(FactItem[freight_value])
+
+Attributed Orders = DISTINCTCOUNT(FactItem[order_id])
+
+Item Rows = COUNTROWS(FactItem)
+
+Category Merchandise Share =
+DIVIDE([Item Merchandise BRL],
+    CALCULATE([Item Merchandise BRL],ALLSELECTED(DimCategory[category])))
+
+Category Rank =
+IF(NOT ISBLANK([Item Merchandise BRL]),
+    RANKX(ALLSELECTED(DimCategory[category]),[Item Merchandise BRL],,DESC,DENSE))
+
+// All equal-value categories share a cumulative endpoint. This avoids a
+// misleading arbitrary ordering among ties.
+Category Pareto Cumulative Share =
+VAR CurrentAmount = [Item Merchandise BRL]
+VAR SelectedCategories = ALLSELECTED(DimCategory[category])
+VAR Included = FILTER(SelectedCategories,
+    CALCULATE([Item Merchandise BRL])>=CurrentAmount)
+RETURN IF(NOT ISBLANK(CurrentAmount),
+    DIVIDE(SUMX(Included,CALCULATE([Item Merchandise BRL])),
+        CALCULATE([Item Merchandise BRL],SelectedCategories)))
+
+Seller Merchandise Share =
+DIVIDE([Item Merchandise BRL],
+    CALCULATE([Item Merchandise BRL],ALLSELECTED(DimSeller[seller_id])))
+
+// CustomerCohort: disconnected historical cohorts. The size repeats at each
+// offset; total across offsets must not sum it.
+Cohort Size =
+IF(HASONEVALUE(CustomerCohort[month_offset]),SUM(CustomerCohort[cohort_size]))
+
+Cohort Active =
+IF(HASONEVALUE(CustomerCohort[month_offset]),SUM(CustomerCohort[active_customers]))
+
+Cohort Retention = DIVIDE([Cohort Active],[Cohort Size])
+
+// CustomerSegments: disconnected, fixed historical as-of date.
+Snapshot Segment Customers = SUM(CustomerSegments[customers])
+
+Snapshot Segment Merchandise BRL = SUM(CustomerSegments[merchandise_value_brl])
+
+Snapshot Repeat Customers =
+CALCULATE([Snapshot Segment Customers],
+    CustomerSegments[segment] IN {"Active repeat","Lapsed repeat"})
+
+Snapshot Repeat Rate =
+DIVIDE(
+    CALCULATE([Snapshot Repeat Customers],REMOVEFILTERS(CustomerSegments[segment])),
+    CALCULATE([Snapshot Segment Customers],REMOVEFILTERS(CustomerSegments[segment])))
+
+// OrderDemand: historical placed orders, not delivered-only orders.
+Complete Month Demand =
+CALCULATE(SUM(OrderDemand[orders_placed]),OrderDemand[interior_month]=TRUE())
+
+// Disconnected calculated table; create as a separate table.
+// DeliveryTarget = GENERATESERIES(90,100,0.5)
+// Do not relate DeliveryTarget to any fact. Slicer is single-select.
+Selected Target Rate = DIVIDE(SELECTEDVALUE(DeliveryTarget[Value],95),100)
+
+Required Additional On-Time =
+VAR Eligible = [Delivery Eligible Orders]
+RETURN IF(Eligible>0,MAX(0,ROUNDUP(Eligible*[Selected Target Rate],0)-[On-Time Orders]))
+
+Remaining Late Orders = IF([Delivery Eligible Orders]>0,[Late Orders]-[Required Additional On-Time])
+
+Required Late Recovery Share = DIVIDE([Required Additional On-Time],[Late Orders])
+
+// BIChecks (disconnected)
+Failed BI Checks = COALESCE(COUNTROWS(FILTER(BIChecks,BIChecks[difference]<>0)),0)
