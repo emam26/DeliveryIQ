@@ -28,9 +28,12 @@ jobs:
       - name: Check dashboard JavaScript and documented metrics
         run: |
           node --check site/assets/app.mjs
+          node --check site/assets/metrics.mjs
           node --test tests/public_dashboard.test.mjs
       - name: Test aggregate analysis extension with synthetic fixtures
-        run: python3 -m unittest discover -s tests -p 'test_extended_analysis.py'
+        run: |
+          python3 -m unittest discover -s tests -p 'test_extended_analysis.py'
+          python3 -m unittest discover -s tests -p 'test_bi_analysis.py'
       - name: Browser smoke test (desktop and mobile)
         run: |
           npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/deliveryiq-browser" playwright@1.56.1
