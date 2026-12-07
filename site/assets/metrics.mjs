@@ -122,9 +122,9 @@ export function validateBI(d) {
   if(b==null)return null;
   require(keyset(b,["schemaVersion","provenance","overview","exclusions","monthly","categories","regions","cohorts","segments","stages","stageExclusions","forecast"])&&b.schemaVersion===1,"Unsupported BI extension");
   const p=b.provenance, o=b.overview;
-  require(keyset(p,["snapshotId","manifestSha256","validationRun","validationStatus","biChecks","reconciliation"]) &&
+  require(keyset(p,["snapshotId","manifestSha256","validationRun","validationStatus","biChecks","reconciliation","rawOrdersReconciled"]) &&
     p.snapshotId===d.snapshot.id && p.manifestSha256===d.snapshot.manifestSha256 &&
-    integer(p.validationRun)&&p.validationRun>0&&["Passed","Warning"].includes(p.validationStatus)&&p.biChecks===7 && p.reconciliation==="passed","BI provenance mismatch");
+    integer(p.validationRun)&&p.validationRun>0&&["Passed","Warning"].includes(p.validationStatus)&&p.biChecks===7 && p.reconciliation==="passed" && p.rawOrdersReconciled===d.orders.all,"BI provenance mismatch");
   require(keyset(o,["orders","excluded","merchandise","freight","customers","repeat","asOf","missingCustomerOrders","missingPurchaseMonth"])&&
     [o.orders,o.excluded,o.customers,o.repeat,o.missingCustomerOrders,o.missingPurchaseMonth].every(integer)&&
     money(o.merchandise)&&money(o.freight)&&o.orders+o.excluded===d.orders.all&&
