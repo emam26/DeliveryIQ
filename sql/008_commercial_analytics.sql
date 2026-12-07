@@ -6,7 +6,8 @@ GO
 CREATE OR ALTER VIEW analytics.vw_commercial_item
 AS
 WITH ranked AS (
-    SELECT i.*, ROW_NUMBER() OVER (
+    SELECT i.*, COUNT_BIG(*) OVER (PARTITION BY order_id, order_item_id) AS typed_key_count,
+           ROW_NUMBER() OVER (
         PARTITION BY order_id, order_item_id
         ORDER BY source_row_number, source_row_sha256
     ) AS rn
@@ -15,7 +16,7 @@ WITH ranked AS (
 SELECT i.order_id, i.order_item_id, i.product_id, i.seller_id,
        COALESCE(p.product_category_name, N'(Missing category)') AS category,
        i.price, i.freight_value,
-       CAST(CASE WHEN i.order_item_id > 0 AND i.source_item_duplicate_count = 1
+       CAST(CASE WHEN i.order_item_id > 0 AND i.typed_key_count = 1 AND i.source_item_duplicate_count = 1
                      AND i.price >= 0 AND i.freight_value >= 0
                 THEN 1 ELSE 0 END AS bit) AS is_valid
 FROM ranked AS i
