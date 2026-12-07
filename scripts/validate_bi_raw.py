@@ -134,7 +134,12 @@ def validate(raw_directory, baseline_directory, bi_directory):
         read(raw_directory / "olist_customers_dataset.csv"),
         bi["commercial_order"],
     )
-    return {"provenance": provenance, "source_hashes": hashes, "reconciliation": result}
+    return {
+        "provenance": provenance,
+        "bi_export_manifest_sha256": hashlib.sha256((bi_directory/"manifest.json").read_bytes()).hexdigest(),
+        "source_hashes": hashes,
+        "reconciliation": result,
+    }
 
 
 def main():
