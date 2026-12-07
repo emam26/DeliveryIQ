@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="DeliveryIQ — A large-scale e-commerce delivery, logistics, and customer experience analysis of 99,441 orders using Power BI, SQL Server, and Python.">
   <meta name="color-scheme" content="light">
-  <title>DeliveryIQ | E-Commerce Delivery &amp; Logistics Analytics</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261207.1">
-  <script type="module" src="./assets/app.mjs?v=20261207.1"></script>
+  <title>DeliveryIQ | E-Commerce Business Intelligence</title>
+  <link rel="stylesheet" href="./assets/styles.css?v=20261207.2">
+  <script type="module" src="./assets/app.mjs?v=20261207.2"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to dashboard</a>
@@ -19,20 +19,20 @@
     <div class="shell hero">
       <div class="hero-copy">
         <div class="eyebrow">ANALYTICS WORKSPACE / HISTORICAL OLIST DATA</div>
-        <h1>Executive overview</h1>
-        <p>A large-scale e-commerce delivery, logistics, and customer experience analysis of 99,441 orders using Power BI, SQL Server, and Python.</p>
+        <h1 id="page-title">Executive overview</h1>
+        <p id="page-description">Historical Olist data · commercial and operational intelligence</p>
       </div>
       <aside class="hero-aside" aria-label="Report context">
-        <div class="aside-heading"><span class="aside-mark" aria-hidden="true">01</span><span>THE ANALYSIS</span></div>
-        <p class="aside-title">From data to decisions</p>
-        <p class="aside-copy">A portfolio case study backed by Python, SQL Server and an editable Power BI report.</p>
+        <div class="aside-heading"><span>SNAPSHOT EVIDENCE</span></div>
+        <p class="aside-title" id="snapshot-period">Historical dataset</p>
+        <p class="aside-copy" id="snapshot-state">Loading validation evidence</p>
         <a class="aside-link" href="#quality">Explore methodology and reports <span aria-hidden="true">↗</span></a>
       </aside>
     </div>
   </header>
   <div class="nav-wrap"><nav class="shell navigation" aria-label="Dashboard sections">
-    <a href="#overview">Overview</a><a href="#delivery">Delivery &amp; promises</a>
-    <a href="#regions">Regions &amp; sellers</a><a href="#customers">Customer experience</a><a href="#scenario">Scenario analysis</a><a href="#quality">Data quality &amp; evidence</a>
+    <a href="#overview">Overview</a><a href="#sales">Sales &amp; products</a><a href="#delivery">Logistics</a>
+    <a href="#regions">Regions &amp; sellers</a><a href="#customers">Customers</a><a href="#forecast">Forecast</a><a href="#scenario">Scenarios</a><a href="#quality">Data quality &amp; evidence</a>
   </nav></div>
   <main id="main" class="shell">
     <p id="load-status" role="status" aria-live="polite">Loading the documented snapshot…</p>
@@ -40,10 +40,24 @@
     <div id="dashboard" hidden>
       <section id="overview">
         <div class="section-head"><div><p class="kicker">01 / EXECUTIVE OVERVIEW</p><h2>Performance at a glance</h2></div><p>Validated order-level counts and duration metrics</p></div>
-        <div id="kpis" class="kpis"></div>
-        <div class="grid two">
+        <div id="kpis" class="kpis overview-kpis"></div>
+        <div class="grid bento-overview">
           <article class="panel"><h3>Delivery outcome</h3><p class="muted">Share of delivery-eligible orders</p><div id="delivery-outcome"></div></article>
           <article class="panel priority-panel"><h3>Operational priorities</h3><div id="priorities" class="insights"></div></article>
+        </div>
+      </section>
+      <section id="sales">
+        <div class="section-head"><div><p class="kicker">COMMERCIAL PERFORMANCE</p><h2>Sales &amp; product intelligence</h2></div><p>Delivered orders with complete, valid item values. Currency: BRL.</p></div>
+        <p id="sales-unavailable" class="panel availability" role="status">The sales module is ready for a reconciled commercial export. No sales values are published yet.</p>
+        <div id="sales-content" hidden>
+          <div class="panel filter-bar"><div><h3>Purchase period</h3><p class="muted">Applies only to this sales page.</p></div><label>From <select id="sales-start"></select></label><label>To <select id="sales-end"></select></label><button type="button" id="sales-reset">Reset</button></div>
+          <p class="note" id="sales-range-note" aria-live="polite"></p><div id="sales-kpis" class="kpis"></div>
+          <div class="grid bento-overview">
+            <article class="panel"><h3>Monthly merchandise value</h3><p class="muted">Boundary months may be incomplete; no values are treated as zero when unavailable.</p><div id="sales-trend"></div></article>
+            <article class="panel"><h3>Category concentration</h3><p class="muted">Top 12 categories ranked by merchandise value, cumulative share of all selected sales.</p><div id="sales-pareto"></div></article>
+          </div>
+          <div class="grid two"><article class="panel"><h3>Monthly growth</h3><div id="sales-growth"></div></article><article class="panel"><h3>Customer-state performance</h3><p class="muted">Commercial order cohort; not the global delivery cohort.</p><div id="sales-states"></div></article></div>
+          <article class="panel"><h3>Commercial exclusions</h3><p class="muted">Whole snapshot; independent of the page filter.</p><div id="sales-exclusions"></div></article>
         </div>
       </section>
       <section id="delivery">
@@ -56,6 +70,7 @@
           <article class="panel"><h3>Estimated-date outcomes</h3><p class="muted">Eligible orders before, on or after their estimated date</p><div id="promise-outcomes"></div></article>
           <article class="panel"><div class="panel-head"><div><h3>Late rate by promise window</h3><p class="muted">Compare the rate alongside its denominator.</p></div><label class="control">Order by <select id="promise-sort"><option value="window">Promise window</option><option value="rate">Late rate</option><option value="volume">Eligible volume</option></select></label></div><div id="promise-chart"></div><div id="promise-insight" class="finding"></div></article>
         </div>
+        <article class="panel"><h3>Delivery workflow stages</h3><p class="muted">Complete monotonic purchase, approval, handoff and delivery timestamps; descriptive stage timing, not proof of root cause.</p><p id="stages-unavailable" class="availability">Requires a reconciled stage export.</p><div id="stages-content" hidden><div id="stage-chart"></div><div id="stage-exclusions"></div></div></article>
       </section>
       <section id="regions">
         <div class="section-head"><div><p class="kicker">03 / OPERATIONAL FOCUS</p><h2>Regional &amp; seller performance</h2></div><p>Published state examples and qualified seller aggregates</p></div>
@@ -74,6 +89,16 @@
         <div class="grid two">
           <article class="panel"><p class="chart-eyebrow">REVIEW PATTERNS</p><h3>Review score heatmap</h3><p class="muted">Share of usable reviews within each delivery outcome. Scores 2–4 are grouped.</p><div id="review-chart"></div></article>
           <article class="panel"><h3>Review coverage</h3><p class="muted">Missing reviews remain separate from observed scores.</p><div id="review-coverage"></div><p class="note">Late delivery is associated with lower ratings in this snapshot. This comparison does not establish causality.</p></article>
+        </div>
+        <article class="panel"><h3>Customer intelligence</h3><p id="customer-unavailable" class="availability">Repeat purchase and retention metrics require a reconciled commercial export.</p><div id="customer-content" hidden><div id="customer-kpis" class="kpis compact"></div><p id="rfm-context" class="muted"></p><div id="rfm-segments"></div><h3>Retention by first observed purchase month</h3><p class="muted">Cohorts of at least 30 customers; observed interior months only. Zero means no observed return; dash means not observed. Not lifetime acquisition.</p><div id="cohort-matrix" class="scroll-table"></div></div></article>
+      </section>
+      <section id="forecast">
+        <div class="section-head"><div><p class="kicker">DEMAND PLANNING</p><h2>Historical demand forecasting</h2></div><p>Orders placed; rolling-origin validation and separate temporal holdout.</p></div>
+        <p id="forecast-unavailable" class="panel availability" role="status">Forecast results require a reconciled monthly demand series.</p>
+        <div id="forecast-content" hidden>
+          <div id="forecast-kpis" class="kpis"></div>
+          <article class="panel"><h3>Historical order demand</h3><p class="muted">First and last observed months excluded. One-step historical forecast, not a prediction of current operations.</p><div id="forecast-trend"></div></article>
+          <div class="grid two"><article class="panel"><h3>Model comparison</h3><p class="muted">Model selected using validation MAE only. Holdout metrics are reported separately.</p><div id="forecast-models"></div></article><article class="panel"><h3>Selected-model holdout</h3><div id="forecast-holdout"></div></article></div>
         </div>
       </section>
       <section id="scenario">
@@ -100,7 +125,7 @@
             <a href="https://github.com/emam26/DeliveryIQ/blob/main/docs/images/olist-snapshot-1-customer-experience.png">Customer experience report ↗</a>
           </div>
           <p><a id="source-link" href="https://github.com/emam26/DeliveryIQ/blob/main/docs/ANALYSIS_FINDINGS.md">Read the analysis evidence and limitations ↗</a></p>
-          <p class="muted">Full monthly and category drill-downs, additional logistics-stage analysis and item-value reporting require a newly reviewed export. They are not presented as completed here.</p>
+          <p class="muted">Commercial, customer and forecast figures appear only when the corresponding aggregate extension passes reconciliation and publication review. Existing delivery figures remain independently documented.</p>
         </article>
       </section>
     </div>
