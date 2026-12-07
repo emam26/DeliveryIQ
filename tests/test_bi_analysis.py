@@ -1,0 +1,250 @@
+"""Synthetic test fixtures only. No claim about observed Olist values."""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts.bi_forecast import forecast, next_month
+from scripts.build_bi_snapshot import CHECKS, build
+
+
+def fixture():
+    def order(key, customer, day, price, freight, reason="", late=False, items=1):
+        delivered = reason != "not_delivered"
+        return {
+            "order_id": key, "customer_unique_id": customer, "customer_state": "SP",
+            "purchase_month": day[:7] + "-01", "order_purchase_timestamp": day + " 12:00:00",
+            "is_delivered": str(delivered), "is_delivery_eligible": str(delivered),
+            "is_late": str(late) if delivered else "", "item_count": items,
+            "commercial_exclusion": reason, "merchandise_value": price, "freight_value": freight,
+        }
+
+    orders = [
+        order("private-a", "customer-a", "2018-01-01", "100.00", "10.00", items=2),
+        order("private-b", "customer-b", "2018-02-10", "30.00", "5.00", late=True),
+        order("private-c", "customer-b", "2018-03-10", "40.00", "6.00"),
+        order("private-d", "customer-c", "2018-02-20", "20.00", "4.00"),
+        order("private-e", "customer-d", "2018-04-15", "", "", "not_delivered", items=0),
+        order("private-f", "customer-e", "2018-03-13", "", "", "invalid_or_duplicate_items"),
+        order("private-g", "", "2018-03-15", "50.00", "5.00"),
+    ]
+    items = [
+        {"order_id": key, "order_item_id": idx, "category": cat,
+         "price": price, "freight_value": freight, "is_valid": valid,
+         "product_id": "private-product", "seller_id": "private-seller"}
+        for key, idx, cat, price, freight, valid in [
+            ("private-a", 1, "A", 60, 6, 1), ("private-a", 2, "B", 40, 4, 1),
+            ("private-b", 1, "A", 30, 5, 1), ("private-c", 1, "B", 40, 6, 1),
+            ("private-d", 1, "A", 20, 4, 1), ("private-g", 1, "B", 50, 5, 1),
+            ("private-f", 1, "B", "", "", 0),
+        ]
+    ]
+    growth = [
+        {"purchase_month": m, "all_orders": total, "commercial_orders": count,
+         "excluded_orders": total-count, "merchandise_value_brl": price,
+         "freight_value_brl": freight, "gross_order_value_brl": gross}
+        for m, total, count, price, freight, gross in [
+            ("2018-01-01", 1, 1, 100, 10, 110),
+            ("2018-02-01", 2, 2, 50, 9, 59),
+            ("2018-03-01", 3, 2, 90, 11, 101),
+            ("2018-04-01", 1, 0, "", "", ""),
+        ]
+    ]
+    category = [
+        {"purchase_month": m, "category": cat, "item_count": count, "attributed_orders": count,
+         "merchandise_value_brl": price, "freight_value_brl": freight}
+        for m, cat, count, price, freight in [
+            ("2018-01-01", "A", 1, 60, 6), ("2018-01-01", "B", 1, 40, 4),
+            ("2018-02-01", "A", 2, 50, 9), ("2018-03-01", "B", 2, 90, 11),
+        ]
+    ]
+    states = [
+        {"purchase_month": m, "customer_state": "SP", "commercial_orders": count,
+         "merchandise_value_brl": price, "freight_value_brl": freight,
+         "delivery_eligible_orders": count, "late_orders": late}
+        for m, count, price, freight, late in [
+            ("2018-01-01", 1, 100, 10, 0), ("2018-02-01", 2, 50, 9, 1),
+            ("2018-03-01", 2, 90, 11, 0),
+        ]
+    ]
+    stages = []
+    for row in orders:
+        reason = {"private-e": "not_delivered", "private-f": "missing_stage_timestamp"}.get(
+            row["order_id"], ""
+        )
+        stages.append({
+            **{k: row[k] for k in ("order_id", "purchase_month", "customer_state",
+                                   "is_late", "is_delivery_eligible")},
+            "stage_exclusion": reason,
+            "approval_hours": "" if reason else 1,
+            "dispatch_hours": "" if reason else 2,
+            "transit_hours": "" if reason else 3,
+        })
+    stage_summary = [
+        {"purchase_month": m, "delivery_class": label, "all_orders": total,
+         "stage_eligible_orders": eligible, "stage_excluded_orders": total-eligible,
+         "mean_approval_hours": 1 if eligible else "",
+         "mean_dispatch_hours": 2 if eligible else "",
+         "mean_transit_hours": 3 if eligible else ""}
+        for m, label, total, eligible in [
+            ("2018-01-01", "On time", 1, 1), ("2018-02-01", "On time", 1, 1),
+            ("2018-02-01", "Late", 1, 1), ("2018-03-01", "On time", 3, 2),
+            ("2018-04-01", "Unclassified", 1, 0),
+        ]
+    ]
+    return {
+        "commercial_order": orders,
+        "commercial_item": items,
+        "commercial_growth": growth,
+        "commercial_category": category,
+        "commercial_state": states,
+        "customer_cohort": [
+            {"cohort_month": "2018-02-01", "month_offset": 0,
+             "cohort_size": 2, "active_customers": 2},
+            {"cohort_month": "2018-02-01", "month_offset": 1,
+             "cohort_size": 2, "active_customers": 1},
+        ],
+        "customer_segments": [
+            {"as_of_date": "2018-04-15", "segment": label, "value_band": band,
+             "customers": 1, "orders": count, "merchandise_value_brl": value}
+            for label, band, count, value in [
+                ("Active repeat", "Higher value", 2, 70),
+                ("Older single purchase", "Higher value", 1, 100),
+                ("Recent single purchase", "Lower value", 1, 20),
+            ]
+        ],
+        "customer_repeat": [{"identified_customers": 3, "repeat_customers": 1}],
+        "category_pareto": [
+            {"category": "A", "merchandise_value_brl": 110, "freight_value_brl": 15,
+             "item_count": 3},
+            {"category": "B", "merchandise_value_brl": 130, "freight_value_brl": 15,
+             "item_count": 3},
+        ],
+        "delivery_stages": stages,
+        "stage_summary": stage_summary,
+        "stage_exclusions": [
+            {"stage_exclusion": "", "orders": 5},
+            {"stage_exclusion": "not_delivered", "orders": 1},
+            {"stage_exclusion": "missing_stage_timestamp", "orders": 1},
+        ],
+        "order_demand": [
+            {"purchase_month": m, "orders_placed": count, "interior_month": interior}
+            for m, count, interior in [
+                ("2018-01-01", 1, 0), ("2018-02-01", 2, 1),
+                ("2018-03-01", 3, 1), ("2018-04-01", 1, 0),
+            ]
+        ],
+        "bi_checks": [{"check_id": k, "difference": 0} for k in sorted(CHECKS)],
+    }
+
+
+BASE = {
+    "snapshot": {"id": 1, "validationRun": 1, "validationStatus": "Warning",
+                 "manifestSha256": "a" * 64},
+    "orders": {"all": 7, "delivered": 6, "eligible": 6, "late": 1},
+}
+
+
+def write_fixture(path, rows):
+    entries = []
+    for name, data in rows.items():
+        file = path / (name + ".csv")
+        with file.open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(data[0]))
+            writer.writeheader()
+            writer.writerows(data)
+        entries.append({"filename": file.name, "row_count": len(data),
+                        "sha256": hashlib.sha256(file.read_bytes()).hexdigest()})
+    manifest = {
+        "provenance": {"dataset_snapshot_id": 1, "validation_run_id": 1,
+                       "validation_status": "Warning", "source_manifest_sha256": "a"*64},
+        "files": entries,
+    }
+    (path / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+
+class BIAnalysisTests(unittest.TestCase):
+    def test_reconciled_sales_retention_and_stages(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            write_fixture(path, fixture())
+            b = build(path, BASE)
+            self.assertEqual(b["overview"]["merchandise"], 240)
+            self.assertEqual(b["overview"]["freight"], 30)
+            self.assertEqual(b["overview"]["orders"], 5)
+            self.assertEqual(b["overview"]["repeat"], 1)
+            self.assertEqual(b["overview"]["missingCustomerOrders"], 1)
+            self.assertEqual(b["cohorts"], [])  # privacy/interpretation threshold
+            self.assertEqual(b["forecast"]["status"], "insufficient_history")
+            self.assertEqual(b["stageExclusions"][""], 5)
+            self.assertNotIn("private-", json.dumps(b))
+            self.assertNotIn("customer-a", json.dumps(b))
+
+    def test_hash_mismatch_and_snapshot_mismatch_fail(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            write_fixture(path, fixture())
+            wrong = BASE | {"snapshot": BASE["snapshot"] | {"validationRun": 2}}
+            with self.assertRaisesRegex(ValueError, "does not match"):
+                build(path, wrong)
+            with (path / "commercial_order.csv").open("a") as stream:
+                stream.write("\n")
+            with self.assertRaisesRegex(ValueError, "hash mismatch"):
+                build(path, BASE)
+
+    def test_rehashed_bad_amount_and_duplicate_keys_fail(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            rows = fixture()
+            rows["commercial_item"][0]["price"] = 61
+            write_fixture(path, rows)
+            with self.assertRaisesRegex(ValueError, "Order/item reconciliation"):
+                build(path, BASE)
+            rows = fixture()
+            rows["commercial_order"].append(rows["commercial_order"][0])
+            write_fixture(path, rows)
+            with self.assertRaisesRegex(ValueError, "Duplicate order"):
+                build(path, BASE)
+
+    def test_sql_reconciliation_gate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            rows = fixture()
+            rows["bi_checks"][0]["difference"] = 1
+            write_fixture(path, rows)
+            with self.assertRaisesRegex(ValueError, "SQL BI checks failed"):
+                build(path, BASE)
+
+
+class ForecastTests(unittest.TestCase):
+    def test_holdout_is_not_used_for_model_selection(self):
+        months = []
+        m = "2017-01"
+        for i in range(24):
+            months.append({"month": m, "orders": 100 + (i % 12) * 8})
+            m = next_month(m)
+        first = forecast(months)
+        self.assertEqual(first["selected_model"], "seasonal_naive_12")
+        self.assertEqual(first["holdout"]["seasonal_naive_12"]["mae"], 0)
+        changed = [dict(row) for row in months]
+        changed[-3:] = [row | {"orders": 10000} for row in changed[-3:]]
+        second = forecast(changed)
+        self.assertEqual(first["validation"], second["validation"])
+        self.assertEqual(first["selected_model"], second["selected_model"])
+        self.assertNotEqual(first["holdout"], second["holdout"])
+        self.assertEqual(first["next_month"], "2019-01")
+
+    def test_missing_month_and_short_history(self):
+        self.assertEqual(forecast([{"month": "2018-01", "orders": 1}])["status"],
+                         "insufficient_history")
+        with self.assertRaisesRegex(ValueError, "non-contiguous"):
+            forecast([{"month": "2018-01", "orders": 1}, {"month": "2018-03", "orders": 2}])
+
+
+if __name__ == "__main__":
+    unittest.main()
