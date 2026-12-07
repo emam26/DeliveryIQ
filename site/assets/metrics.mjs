@@ -130,7 +130,8 @@ export function validateBI(d) {
     money(o.merchandise)&&money(o.freight)&&o.orders+o.excluded===d.orders.all&&
     o.orders<=d.orders.delivered&&o.repeat<=o.customers&&o.customers<=o.orders-o.missingCustomerOrders&&
     (o.asOf===null||/^\d{4}-\d{2}-\d{2}$/.test(o.asOf)), "Invalid BI overview");
-  require(b.exclusions && Object.values(b.exclusions).every(integer)&&sum(Object.values(b.exclusions))===o.excluded,"Commercial exclusion mismatch");
+  require(b.exclusions && Object.keys(b.exclusions).every(k=>["not_delivered","invalid_purchase_date","missing_items","invalid_or_duplicate_items"].includes(k))&&
+    Object.values(b.exclusions).every(integer)&&sum(Object.values(b.exclusions))===o.excluded,"Commercial exclusion mismatch");
   requireRows(b.monthly,r=>keyset(r,["month","orders","all_orders","merchandise","freight"])&&validMonth(r.month)&&
     integer(r.orders)&&integer(r.all_orders)&&r.orders<=r.all_orders&&
     (r.orders?money(r.merchandise)&&money(r.freight):r.merchandise===null&&r.freight===null),"monthly rows");
@@ -159,7 +160,7 @@ export function validateBI(d) {
     r.eligible<=r.all&&[r.approval_hours,r.dispatch_hours,r.transit_hours].every(finite)&&
     (r.eligible>0||r.approval_hours+r.dispatch_hours+r.transit_hours===0),"stage rows");
   require(keysUnique(b.stages,r=>r.month+":"+r.class)&&sum(b.stages.map(r=>r.all))===d.orders.all&&
-    b.stageExclusions&&Object.values(b.stageExclusions).every(integer)&&
+    b.stageExclusions&&Object.keys(b.stageExclusions).every(k=>["","not_delivered","missing_stage_timestamp","non_monotonic_stage_timestamp"].includes(k))&&Object.values(b.stageExclusions).every(integer)&&
     sum(Object.values(b.stageExclusions))===d.orders.all&&
     (b.stageExclusions[""]??0)===sum(b.stages.map(r=>r.eligible)),"Stage reconciliation failed");
   const f=b.forecast;
@@ -170,7 +171,14 @@ export function validateBI(d) {
     requireRows(f.history,r=>keyset(r,["month","orders"])&&validMonth(r.month)&&integer(r.orders),"forecast history");
     requireRows(f.holdout_rows,r=>keyset(r,["month","actual","predicted"])&&validMonth(r.month)&&integer(r.actual)&&finite(r.predicted),"forecast holdout");
     require(f.history.length>=15&&f.holdout_rows.length===3&&
-      f.validation&&f.holdout&&Object.hasOwn(f.holdout,f.selected_model),"Forecast evidence missing");
+      f.validation&&f.holdout&&Object.hasOwn(f.holdout,f.selected_model)&&
+      Object.hasOwn(f.validation,f.selected_model)&&Object.keys(f.validation).length>=2&&
+      keyset(f.holdout,Object.keys(f.validation)),"Forecast evidence missing");
+    const interior=[...b.monthly].sort((a,b)=>a.month.localeCompare(b.month)).slice(1,-1);
+    require(f.history.length===interior.length&&f.history.every((r,i)=>r.month===interior[i].month&&r.orders===interior[i].all_orders),"Forecast history does not match interior demand");
+    require(f.holdout_rows.every((r,i)=>r.month===f.history.at(i-3).month&&r.actual===f.history.at(i-3).orders),"Forecast holdout demand mismatch");
+    require(Object.values(f.validation).every(score=>score.mae>=f.validation[f.selected_model].mae),"Model selection mismatch");
+    require(Object.values(f.holdout).every(score=>score.observations===3),"Holdout count mismatch");
     for(const group of [f.validation,f.holdout])for(const [model,score] of Object.entries(group)){
       require(["naive","moving_average_3","seasonal_naive_12"].includes(model)&&
         keyset(score,["mae","wape","observations"])&&finite(score.mae)&&(score.wape===null||finite(score.wape))&&integer(score.observations),"Invalid model score");
