@@ -387,7 +387,7 @@ function routeDashboard(){
 function renderBusiness(d){
   const b=validateBI(d);
   get("snapshot-period").textContent=d.snapshot.period;
-  get("snapshot-state").textContent=b?"Delivery + commercial reconciliation passed":"Delivery reconciled · commercial export pending";
+  get("snapshot-state").textContent=b?"Delivery run "+d.snapshot.validationRun+" · BI run "+b.provenance.validationRun+" · "+b.provenance.validationStatus:"Delivery reconciled · commercial export pending";
   showCommercial(b);showCustomers(b);showStages(b);showForecast(b);
   if(b){
     const o=b.overview;
