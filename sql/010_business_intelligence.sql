@@ -13,7 +13,8 @@ SELECT purchase_month, all_orders, commercial_orders, excluded_orders,
  merchandise_value_brl, freight_value_brl, gross_order_value_brl, merchandise_aov_brl,
  CAST(freight_value_brl / NULLIF(merchandise_value_brl,0) AS decimal(18,6)) AS freight_to_merchandise,
  CASE WHEN DATEDIFF(month,previous_month,purchase_month)=1
-      THEN CAST((merchandise_value_brl-previous_value)/NULLIF(previous_value,0)
+      THEN CAST((CAST(merchandise_value_brl AS decimal(28,2))-
+                 CAST(previous_value AS decimal(28,2)))/NULLIF(CAST(previous_value AS decimal(28,2)),0)
                 AS decimal(18,6)) END AS mom_merchandise_growth
 FROM previous;
 GO
