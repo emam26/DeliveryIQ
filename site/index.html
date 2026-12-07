@@ -6,20 +6,20 @@
   <meta name="description" content="DeliveryIQ — A large-scale e-commerce delivery, logistics, and customer experience analysis of 99,441 orders using Power BI, SQL Server, and Python.">
   <meta name="color-scheme" content="light">
   <title>DeliveryIQ | E-Commerce Delivery &amp; Logistics Analytics</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261129.2">
-  <script type="module" src="./assets/app.mjs?v=20261129.2"></script>
+  <link rel="stylesheet" href="./assets/styles.css?v=20261207.1">
+  <script type="module" src="./assets/app.mjs?v=20261207.1"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to dashboard</a>
   <header class="masthead">
     <div class="shell topbar">
-      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">D</span><span class="brand-name">DeliveryIQ<span class="brand-sub">DELIVERY ANALYTICS</span></span></a>
+      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">D</span><span class="brand-name">DeliveryIQ<span class="brand-sub">BUSINESS INTELLIGENCE</span></span></a>
       <div class="header-links"><a class="header-link" href="#quality">Report &amp; evidence</a><a class="repository" href="https://github.com/emam26/DeliveryIQ">GitHub <span aria-hidden="true">↗</span></a></div>
     </div>
     <div class="shell hero">
       <div class="hero-copy">
-        <div class="eyebrow">BUSINESS INTELLIGENCE / E-COMMERCE</div>
-        <h1>DeliveryIQ<span class="title-period" aria-hidden="true">.</span></h1>
+        <div class="eyebrow">ANALYTICS WORKSPACE / HISTORICAL OLIST DATA</div>
+        <h1>Executive overview</h1>
         <p>A large-scale e-commerce delivery, logistics, and customer experience analysis of 99,441 orders using Power BI, SQL Server, and Python.</p>
       </div>
       <aside class="hero-aside" aria-label="Report context">
@@ -32,7 +32,7 @@
   </header>
   <div class="nav-wrap"><nav class="shell navigation" aria-label="Dashboard sections">
     <a href="#overview">Overview</a><a href="#delivery">Delivery &amp; promises</a>
-    <a href="#regions">Regions &amp; sellers</a><a href="#customers">Customer experience</a><a href="#quality">Data quality</a>
+    <a href="#regions">Regions &amp; sellers</a><a href="#customers">Customer experience</a><a href="#scenario">Scenario analysis</a><a href="#quality">Data quality &amp; evidence</a>
   </nav></div>
   <main id="main" class="shell">
     <p id="load-status" role="status" aria-live="polite">Loading the documented snapshot…</p>
@@ -76,8 +76,17 @@
           <article class="panel"><h3>Review coverage</h3><p class="muted">Missing reviews remain separate from observed scores.</p><div id="review-coverage"></div><p class="note">Late delivery is associated with lower ratings in this snapshot. This comparison does not establish causality.</p></article>
         </div>
       </section>
+      <section id="scenario">
+        <div class="section-head"><div><p class="kicker">05 / DECISION SUPPORT</p><h2>Delivery target simulator</h2></div><p>Fixed eligible-order population; hypothetical, not a forecast.</p></div>
+        <article class="panel"><h3>Set an on-time delivery target</h3><p class="muted">How many additional historically late orders would need to arrive on time to reach the selected target?</p>
+          <label class="scenario-label" for="target-rate">Target on-time rate <output id="target-display" for="target-rate">95%</output></label>
+          <input id="target-rate" type="range" min="90" max="100" step="0.5" value="95">
+          <div id="scenario-results" class="kpis compact" aria-live="polite"></div>
+          <p class="note">Assumes the same denominator and no deterioration among currently on-time orders. This is arithmetic planning, not an estimated effect of an intervention.</p>
+        </article>
+      </section>
       <section id="quality">
-        <div class="section-head"><div><p class="kicker">05 / TRUST &amp; REPRODUCIBILITY</p><h2>Data quality and evidence</h2></div><p>Know what was measured and what was excluded.</p></div>
+        <div class="section-head"><div><p class="kicker">06 / TRUST &amp; REPRODUCIBILITY</p><h2>Data quality and evidence</h2></div><p>Know what was measured and what was excluded.</p></div>
         <div class="grid two">
           <article class="panel"><h3>Source inventory</h3><div id="source-rows"></div></article>
           <article class="panel"><h3>Validation &amp; exclusions</h3><div id="quality-results"></div></article>
