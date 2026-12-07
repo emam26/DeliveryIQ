@@ -30,8 +30,11 @@ let
         else error "File not present in BI manifest",
     Headers = Table.PromoteHeaders(Source,[PromoteAllScalars=true]),
     Rows = if Table.RowCount(Headers)=Entry{0}[row_count] then Headers
-        else error "BI export row count mismatch"
-in Rows
+        else error "BI export row count mismatch",
+    Normalized = Table.TransformColumns(Rows,
+        List.Transform(Table.ColumnNames(Rows),(col)=>{col,
+            each if _=null or _="" then null else _,type nullable text}))
+in Normalized
 
 // Query: ToBit (function, disable load)
 (value as nullable text) as nullable logical =>
