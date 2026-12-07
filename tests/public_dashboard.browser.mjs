@@ -44,6 +44,11 @@ test("desktop and mobile render DeliveryIQ at its project subpath",async()=>{
         assert.match(await page.locator("#promise-chart .bar-row").first().innerText(),/Under 3 days/);
         await page.selectOption("#region-metric","rate");
         assert.match(await page.locator("#regions-chart .bar-row").first().innerText(),/Alagoas/);
+        await page.locator("#target-rate").fill("98");
+        assert.match(await page.locator("#target-display").innerText(),/98%/);
+        assert.match(await page.locator("#scenario-results").innerText(),/4,605/);
+        await page.locator('.navigation a[href="#scenario"]').click();
+        assert.equal(await page.locator('.navigation a[href="#scenario"]').getAttribute("aria-current"),"location");
         assert.deepEqual(errors,[]);
       }finally{await page.close();}
     }
