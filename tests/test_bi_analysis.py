@@ -12,6 +12,8 @@ from pathlib import Path
 from scripts.bi_forecast import forecast, next_month
 from scripts.build_bi_snapshot import CHECKS, build
 from scripts.payment_analysis import analyze
+from scripts.validate_bi_raw import raw_reconcile
+from scripts.build_executive_report import report
 
 
 def fixture():
@@ -220,6 +222,50 @@ class BIAnalysisTests(unittest.TestCase):
             write_fixture(path, rows)
             with self.assertRaisesRegex(ValueError, "SQL BI checks failed"):
                 build(path, BASE)
+
+
+class RawReconciliationTests(unittest.TestCase):
+    def test_independent_raw_cents_and_duplicate_item_exclusion(self):
+        orders = [
+            {"order_id": "a", "customer_id": "c1", "order_status": "delivered",
+             "order_purchase_timestamp": "2018-01-01 12:00:00"},
+            {"order_id": "b", "customer_id": "c2", "order_status": "delivered",
+             "order_purchase_timestamp": "2018-01-02 12:00:00"},
+        ]
+        customers = [
+            {"customer_id": "c1", "customer_unique_id": "u1", "customer_state": "SP"},
+            {"customer_id": "c2", "customer_unique_id": "u2", "customer_state": "RJ"},
+        ]
+        items = [
+            {"order_id": "a", "order_item_id": "1", "price": "10.01", "freight_value": "2.03"},
+            {"order_id": "a", "order_item_id": "2", "price": "0.02", "freight_value": "0.01"},
+            {"order_id": "b", "order_item_id": "1", "price": "10", "freight_value": "2"},
+            {"order_id": "b", "order_item_id": "01", "price": "10", "freight_value": "2"},
+        ]
+        bi = [
+            {"order_id": "a", "item_count": "2", "commercial_exclusion": "",
+             "customer_unique_id": "u1", "customer_state": "SP",
+             "merchandise_value": "10.03", "freight_value": "2.04"},
+            {"order_id": "b", "item_count": "1",
+             "commercial_exclusion": "invalid_or_duplicate_items",
+             "customer_unique_id": "u2", "customer_state": "RJ",
+             "merchandise_value": "", "freight_value": ""},
+        ]
+        result = raw_reconcile(orders, items, customers, bi)
+        self.assertEqual(result["merchandise_cents"], 1003)
+        self.assertEqual(result["freight_cents"], 204)
+        self.assertEqual(result["excluded_orders"], 1)
+        bi[0]["merchandise_value"] = "10.04"
+        with self.assertRaisesRegex(ValueError, "Raw order money mismatch"):
+            raw_reconcile(orders, items, customers, bi)
+
+    def test_baseline_executive_report(self):
+        source = Path(__file__).resolve().parents[1] / "site/data/snapshot.json"
+        snapshot = json.loads(source.read_text(encoding="utf-8"))
+        text = report(snapshot | {"bi": None})
+        self.assertIn("1,711 historical late orders", text)
+        self.assertIn("93.23%", text)
+        self.assertIn("Not yet published", text)
 
 
 class PaymentTests(unittest.TestCase):
