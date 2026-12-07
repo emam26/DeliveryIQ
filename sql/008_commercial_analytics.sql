@@ -29,7 +29,8 @@ AS
 WITH items AS (
     SELECT order_id, COUNT_BIG(*) AS item_count,
            SUM(CONVERT(bigint, CASE WHEN is_valid = 0 THEN 1 ELSE 0 END)) AS invalid_items,
-           SUM(price) AS merchandise_value, SUM(freight_value) AS freight_value
+           CAST(SUM(price) AS decimal(28,2)) AS merchandise_value,
+           CAST(SUM(freight_value) AS decimal(28,2)) AS freight_value
     FROM analytics.vw_commercial_item GROUP BY order_id
 )
 SELECT d.order_id, d.customer_unique_id, d.customer_state, d.purchase_month,
@@ -55,7 +56,7 @@ SELECT purchase_month, COUNT_BIG(*) AS all_orders,
        COUNT_BIG(*) - COUNT_BIG(merchandise_value) AS excluded_orders,
        SUM(merchandise_value) AS merchandise_value_brl,
        SUM(freight_value) AS freight_value_brl,
-       SUM(merchandise_value + freight_value) AS gross_order_value_brl,
+       SUM(CAST(merchandise_value + freight_value AS decimal(28,2))) AS gross_order_value_brl,
        SUM(merchandise_value) / NULLIF(COUNT_BIG(merchandise_value), 0) AS merchandise_aov_brl
 FROM analytics.vw_commercial_order
 GROUP BY purchase_month;
