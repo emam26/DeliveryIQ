@@ -360,3 +360,10 @@ footer { margin-top:20px; }
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after { scroll-behavior:auto!important; animation:none!important; transition:none!important; }
 }
+
+/* Harmonize compact analytical cards with the Soft UI palette. */
+.compact .kpi { background:#f0f5f6; border:1px solid #e0eaed; }
+.insight { border-left-color:#8ebbc1; }
+#customer-content h3 { margin-top:22px; }
+#forecast-content > .panel { margin-bottom:14px; }
+@media (max-width:620px) { .compact .kpi { padding:12px; } .compact .kpi-value { font-size:clamp(20px,5vw,28px); } }
