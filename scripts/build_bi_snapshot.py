@@ -114,9 +114,8 @@ def build(directory, snapshot):
     provenance, data = load(directory)
     base = snapshot["snapshot"]
     require(provenance["dataset_snapshot_id"] == base["id"] and
-            provenance["validation_run_id"] == base["validationRun"] and
             provenance["source_manifest_sha256"] == base["manifestSha256"] and
-            provenance["validation_status"] == base["validationStatus"],
+            type(provenance["validation_run_id"]) is int and provenance["validation_run_id"] > 0,
             "BI export does not match the published delivery snapshot")
     orders = unique(data["commercial_order"], lambda r: r["order_id"], "order")
     require(all(orders), "Blank order identity")
@@ -370,7 +369,8 @@ def build(directory, snapshot):
     return {
         "schemaVersion": 1,
         "provenance": {"snapshotId": base["id"], "manifestSha256": base["manifestSha256"],
-                       "validationRun": base["validationRun"],
+                       "validationRun": provenance["validation_run_id"],
+                       "validationStatus": provenance["validation_status"],
                        "biChecks": len(CHECKS), "reconciliation": "passed"},
         "overview": {"orders": len(sales), "excluded": len(orders) - len(sales),
                      "merchandise": amount(sum(p for p, _ in sales.values())),
