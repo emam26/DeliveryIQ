@@ -229,20 +229,41 @@ def _validated_export_context(connection: Any) -> dict[str, Any]:
     }
 
 
-def export_reporting_views(connection: Any, output_directory: Path) -> Path:
+def export_reporting_views(
+    connection: Any,
+    output_directory: Path,
+    *,
+    specs: tuple[ExportSpec, ...] = EXPORT_SPECS,
+    require_bi_checks: bool = False,
+) -> Path:
     """Export all configured views and provenance without overwriting a run."""
 
     if output_directory.exists():
         raise FileExistsError(f"export directory already exists: {output_directory}")
     try:
         context = _validated_export_context(connection)
+        if require_bi_checks:
+            cursor = connection.cursor()
+            cursor.execute("SELECT check_id, difference FROM reporting.vw_bi_checks")
+            checks = list(cursor)
+            expected = {
+                "order_grain", "order_population", "category_merchandise",
+                "category_freight", "commercial_eligibility", "cohort_bounds",
+                "stage_population",
+            }
+            if (
+                len(checks) != len(expected)
+                or {str(row[0]) for row in checks} != expected
+                or any(row[1] is None or row[1] != 0 for row in checks)
+            ):
+                raise RuntimeError("BI reconciliation failed; no export published")
         output_directory.mkdir(parents=True)
         manifest: dict[str, Any] = {
             "exported_at_utc": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
             "provenance": context,
             "files": [],
         }
-        for spec in EXPORT_SPECS:
+        for spec in specs:
             columns = ", ".join(spec.columns)
             ordering = ", ".join(spec.order_by)
             cursor = connection.cursor()
