@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { percent, days, validateSnapshot, reviewBreakdown, concentration, promiseBands, shortPromiseComparison, regionalRisk, reviewHeatmap } from "../site/assets/metrics.mjs";
+import { percent, days, validateSnapshot, reviewBreakdown, concentration, promiseBands, shortPromiseComparison, regionalRisk, reviewHeatmap, deliveryTarget } from "../site/assets/metrics.mjs";
 
 const data = JSON.parse(readFileSync(new URL("../site/data/snapshot.json",import.meta.url),"utf8"));
 test("published snapshot reconciles",()=>{
@@ -47,8 +47,8 @@ test("only the allowlisted static files are published",()=>{
     ".nojekyll","assets","assets/app.mjs","assets/metrics.mjs","assets/styles.css","data","data/snapshot.json","index.html"
   ].sort());
   const html=readFileSync(new URL("index.html",root),"utf8");
-  assert.ok(html.includes('./assets/app.mjs?v=20261129.2'));
-  assert.ok(html.includes('./assets/styles.css?v=20261129.2'));
+  assert.ok(html.includes('./assets/app.mjs?v=20261207.1'));
+  assert.ok(html.includes('./assets/styles.css?v=20261207.1'));
   assert.ok(!html.includes('iframe'));
   for (const key of ["orders","durationHours","daysLate","promise","regions","reviews","seller","sourceRows","quality","snapshot","schemaVersion"]) assert.ok(Object.hasOwn(data,key));
   assert.deepEqual(Object.keys(data).sort(),["orders","durationHours","daysLate","promise","regions","reviews","seller","sourceRows","quality","snapshot","schemaVersion"].sort());
@@ -99,4 +99,13 @@ test("dashboard uses one explicit asset revision",()=>{
   assert.ok(html.includes("assets/styles.css?v="+revision));
   assert.ok(app.includes("./metrics.mjs?v="+revision));
   assert.ok(app.includes("../data/snapshot.json?v="+revision));
+});
+
+test("fixed-denominator target math",()=>{
+  assert.deepEqual(deliveryTarget({eligible:100,onTime:90,late:10},95),
+    {target:95,additional:5,remainingLate:5,recoveryPercent:50});
+  assert.equal(deliveryTarget(data.orders,95).additional,1711);
+  assert.equal(deliveryTarget(data.orders,90).additional,0);
+  assert.equal(deliveryTarget(data.orders,100).remainingLate,0);
+  assert.throws(()=>deliveryTarget(data.orders,101));
 });
