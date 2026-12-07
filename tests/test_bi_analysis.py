@@ -11,6 +11,7 @@ from pathlib import Path
 
 from scripts.bi_forecast import forecast, next_month
 from scripts.build_bi_snapshot import CHECKS, build
+from scripts.payment_analysis import analyze
 
 
 def fixture():
@@ -219,6 +220,37 @@ class BIAnalysisTests(unittest.TestCase):
             write_fixture(path, rows)
             with self.assertRaisesRegex(ValueError, "SQL BI checks failed"):
                 build(path, BASE)
+
+
+class PaymentTests(unittest.TestCase):
+    def test_split_payment_records_are_not_order_counts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            write_fixture(path, fixture())
+            payments = path / "payments.csv"
+            payments.write_text(
+                "order_id,payment_sequential,payment_type,payment_installments,payment_value\n"
+                "private-a,1,credit_card,3,100.00\n"
+                "private-a,2,voucher,1,10.00\n"
+                "private-b,1,boleto,1,35.00\n"
+                "unknown-order,1,debit_card,1,1.00\n",
+                encoding="utf-8",
+            )
+            digest = hashlib.sha256(payments.read_bytes()).hexdigest()
+            report = analyze(payments, digest, path)
+            self.assertEqual(report["matched_orders"], 2)
+            self.assertEqual(report["matched_payment_records"], 3)
+            self.assertEqual(report["unmatched_payment_records"], 1)
+            self.assertEqual(report["matched_payment_value_brl"], 145)
+            self.assertEqual(report["commercial_order_comparison"]["exact_item_plus_freight_matches"], 2)
+            self.assertNotIn("private-a", json.dumps(report))
+            with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                analyze(payments, "a"*64, path)
+            with payments.open("a") as stream:
+                stream.write("private-a,1,credit_card,3,100.00\n")
+            digest = hashlib.sha256(payments.read_bytes()).hexdigest()
+            with self.assertRaisesRegex(ValueError, "Duplicate payment key"):
+                analyze(payments, digest, path)
 
 
 class ForecastTests(unittest.TestCase):
