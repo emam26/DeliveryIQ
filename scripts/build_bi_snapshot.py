@@ -391,13 +391,28 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--export", type=Path, required=True)
     parser.add_argument("--snapshot", type=Path, default=Path("site/data/snapshot.json"))
+    parser.add_argument("--raw-reconciliation", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     site = Path(__file__).resolve().parents[1] / "site"
     require(not args.output.resolve().is_relative_to(site), "Never write a candidate into site/")
     require(not args.output.exists(), "Output already exists")
     snapshot = json.loads(args.snapshot.read_text(encoding="utf-8"))
-    snapshot["bi"] = build(args.export, snapshot)
+    b = build(args.export, snapshot)
+    raw = json.loads(args.raw_reconciliation.read_text(encoding="utf-8"))
+    r = raw["reconciliation"]
+    provenance = json.loads((args.export / "manifest.json").read_text(encoding="utf-8"))["provenance"]
+    require(raw["provenance"] == provenance and
+            raw["bi_export_manifest_sha256"] ==
+                hashlib.sha256((args.export / "manifest.json").read_bytes()).hexdigest() and
+            r["status"] == "Passed" and r["canonical_orders"] == snapshot["orders"]["all"] and
+            r["commercial_orders"] == b["overview"]["orders"] and
+            r["excluded_orders"] == b["overview"]["excluded"] and
+            r["merchandise_cents"] == round(b["overview"]["merchandise"]*100) and
+            r["freight_cents"] == round(b["overview"]["freight"]*100),
+            "Raw reconciliation evidence is missing, stale, or inconsistent")
+    b["provenance"]["rawOrdersReconciled"] = r["canonical_orders"]
+    snapshot["bi"] = b
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("x", encoding="utf-8") as stream:
         json.dump(snapshot, stream, ensure_ascii=False, allow_nan=False, indent=2)
