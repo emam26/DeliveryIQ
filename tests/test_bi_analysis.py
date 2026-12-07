@@ -190,7 +190,7 @@ class BIAnalysisTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)
             write_fixture(path, fixture())
-            wrong = BASE | {"snapshot": BASE["snapshot"] | {"validationRun": 2}}
+            wrong = BASE | {"snapshot": BASE["snapshot"] | {"manifestSha256": "b"*64}}
             with self.assertRaisesRegex(ValueError, "does not match"):
                 build(path, wrong)
             with (path / "commercial_order.csv").open("a") as stream:
