@@ -333,8 +333,11 @@ function showCustomers(b){
     tr.append(th,element("td",null,n(first.size)));
     for(const offset of offsets){
       const r=cells.get(m+":"+offset);
-      const td=element("td",r?heatClass(percent(r.active,r.size)):"heat-na",r?pct(percent(r.active,r.size)):"—");
-      if(r)td.title=n(r.active)+" / "+n(r.size)+" customers";
+      const withheld=r&&r.active===null;
+      const td=element("td",r&&!withheld?heatClass(percent(r.active,r.size)):"heat-na",
+        withheld?"Withheld":r?pct(percent(r.active,r.size)):"—");
+      if(withheld)td.title="Observed cell suppressed by the small-count publication rule";
+      else if(r)td.title=n(r.active)+" / "+n(r.size)+" customers";
       tr.append(td);
     }
     body.append(tr);

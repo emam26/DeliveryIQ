@@ -20,7 +20,7 @@ export function syntheticBI(base) {
     overview:{orders:100,excluded:base.orders.all-100,merchandise:1000,freight:100,customers:95,repeat:5,asOf:"2018-04-30",missingCustomerOrders:0,missingPurchaseMonth:0},
     exclusions:{not_delivered:base.orders.all-base.orders.delivered,missing_items:base.orders.delivered-100},
     monthly,categories,regions,
-    cohorts:[{month:"2018-02",offset:0,size:40,active:40},{month:"2018-02",offset:1,size:40,active:5}],
+    cohorts:[{month:"2018-02",offset:0,size:40,active:40},{month:"2018-02",offset:1,size:40,active:null}],
     segments:[{segment:"Active repeat",band:"Higher value",customers:5,orders:10,merchandise:100},{segment:"Recent single purchase",band:"Lower value",customers:90,orders:90,merchandise:900}],
     stages,stageExclusions:{"":base.orders.eligible,missing_stage_timestamp:base.orders.all-base.orders.eligible},
     forecast:{status:"insufficient_history",observations:2},

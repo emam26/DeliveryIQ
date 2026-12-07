@@ -78,3 +78,5 @@ pass. Never substitute synthetic fixture values. Sales filters are local to the
 sales page; historical review, cohort, stage, forecast and quality scopes are
 separate. See [the v2 handoff](BI_V2_HANDOFF.md) for commands and release gates.
 The baseline GitHub Pages deployment is unchanged until reviewed changes merge.
+
+The v2 cohort matrix labels observed small active/inactive counts as Withheld, rather than displaying them or implying missing data. Zero means a measured zero; a dash means an unobserved cell. Equal-value product categories share a Pareto endpoint.

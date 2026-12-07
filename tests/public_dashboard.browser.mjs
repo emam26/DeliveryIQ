@@ -90,7 +90,7 @@ test("desktop and mobile render DeliveryIQ at its project subpath",async()=>{
         assert.match(await page.locator("#sales-kpis").innerText(),/1,000/);
         await page.locator('.navigation a[href="#customers"]').click();
         await page.waitForSelector("#customer-content:not([hidden])",{state:"visible"});
-        assert.match(await page.locator("#cohort-matrix").innerText(),/12\.50%/);
+        assert.match(await page.locator("#cohort-matrix").innerText(),/Withheld/);
         await page.locator('.navigation a[href="#delivery"]').click();
         await page.waitForSelector("#stages-content:not([hidden])",{state:"visible"});
         assert.match(await page.locator("#stage-chart").innerText(),/On time/);

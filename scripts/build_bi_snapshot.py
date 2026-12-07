@@ -86,6 +86,19 @@ def decimal_ratio(n, d):
     return Decimal(n) / Decimal(d) if d else None
 
 
+def public_cohort_active(size, active, offset):
+    """Suppress nonzero small active or complementary counts after M0.
+
+    True zero and full retention remain visible. None means an observed cell
+    was withheld, not a missing month. This is not an anonymization guarantee.
+    """
+    require(size > 0 and 0 <= active <= size and offset >= 0 and
+            (offset != 0 or active == size), "Invalid cohort count")
+    if offset > 0 and (0 < active < 30 or 0 < size - active < 30):
+        return None
+    return active
+
+
 def load(directory):
     manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
     entries = manifest["files"]
@@ -318,7 +331,8 @@ def build(directory, snapshot):
         require((integer(row["cohort_size"]), integer(row["active_customers"])) == (size, count),
                 "Cohort reconciliation failed")
         if size >= 30:
-            cohort_rows.append({"month": first, "offset": offset, "size": size, "active": count})
+            cohort_rows.append({"month": first, "offset": offset, "size": size,
+                                "active": public_cohort_active(size, count, offset)})
 
     # Fixed 90-day recency, repeat frequency and population median monetary value.
     repeat = sum(len(p) >= 2 for p in customer_orders.values())

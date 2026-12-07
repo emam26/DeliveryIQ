@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 from scripts.bi_forecast import forecast, next_month
-from scripts.build_bi_snapshot import CHECKS, build
+from scripts.build_bi_snapshot import CHECKS, build, public_cohort_active
 from scripts.payment_analysis import analyze
 from scripts.validate_bi_raw import raw_reconcile
 from scripts.build_executive_report import report
@@ -252,6 +252,15 @@ class BIAnalysisTests(unittest.TestCase):
             write_fixture(path, rows)
             with self.assertRaisesRegex(ValueError, "Pareto cumulative share"):
                 build(path, BASE)
+
+    def test_public_cohort_cell_policy(self):
+        for size, active, offset, expected in [
+            (40, 40, 0, 40), (40, 0, 1, 0), (40, 40, 1, 40),
+            (40, 5, 1, None), (40, 35, 1, None), (60, 30, 1, 30),
+            (100, 29, 1, None), (100, 71, 1, None),
+        ]:
+            with self.subTest(size=size, active=active, offset=offset):
+                self.assertEqual(public_cohort_active(size, active, offset), expected)
 
     def test_sql_reconciliation_gate(self):
         with tempfile.TemporaryDirectory() as tmp:

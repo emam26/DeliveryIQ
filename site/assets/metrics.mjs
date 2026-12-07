@@ -147,8 +147,13 @@ export function validateBI(d) {
   require(keysUnique(b.regions,r=>JSON.stringify([r.month,r.state]))&&sum(b.regions.map(r=>r.orders))===o.orders&&
     sameMoney(b.regions,"merchandise",o.merchandise)&&sameMoney(b.regions,"freight",o.freight),"Regional BI reconciliation failed");
   requireRows(b.cohorts,r=>keyset(r,["month","offset","size","active"])&&validMonth(r.month)&&
-    [r.offset,r.size,r.active].every(integer)&&r.size>=30&&r.active<=r.size&&(r.offset!==0||r.active===r.size),"cohort rows");
+    [r.offset,r.size].every(integer)&&r.size>=30&&
+    (r.offset===0?r.active===r.size:r.active===null||
+      (integer(r.active)&&r.active<=r.size&&
+        (r.active===0||r.active>=30)&&(r.size-r.active===0||r.size-r.active>=30))),"cohort rows");
   require(keysUnique(b.cohorts,r=>r.month+":"+r.offset),"Duplicate cohort cells");
+  const cohortSizes=new Map(b.cohorts.filter(r=>r.offset===0).map(r=>[r.month,r.size]));
+  require(b.cohorts.every(r=>cohortSizes.get(r.month)===r.size),"Cohort size/anchor mismatch");
   requireRows(b.segments,r=>keyset(r,["segment","band","customers","orders","merchandise"])&&
     ["Active repeat","Lapsed repeat","Recent single purchase","Older single purchase"].includes(r.segment)&&
     ["Higher value","Lower value"].includes(r.band)&&integer(r.customers)&&integer(r.orders)&&r.orders>=r.customers&&money(r.merchandise),"RFM rows");
@@ -202,11 +207,11 @@ export function commercialSlice(b,start,end) {
     g.merchandise+=cents(r.merchandise);g.freight+=cents(r.freight);g.items+=r.items;
     grouped.set(r.category,g);
   }
-  let running=0;
-  const categories=[...grouped.values()].sort((a,b)=>b.merchandise-a.merchandise||a.category.localeCompare(b.category)).map(g=>{
-    running+=g.merchandise;
+  const ranked=[...grouped.values()].sort((a,b)=>b.merchandise-a.merchandise||a.category.localeCompare(b.category));
+  const categories=ranked.map(g=>{
+    const cumulative=sum(ranked.filter(r=>r.merchandise>=g.merchandise).map(r=>r.merchandise));
     return {...g,merchandise:g.merchandise/100,freight:g.freight/100,
-      cumulativeShare:percent(running,cents(merchandise))};
+      cumulativeShare:percent(cumulative,cents(merchandise))};
   });
   return {orders,merchandise,freight,aov:orders?merchandise/orders:null,
     freightShare:percent(freight,merchandise),monthly,categories};

@@ -126,6 +126,25 @@ test("optional commercial data preserves the historical baseline",()=>{
   assert.equal(result.categories[1].cumulativeShare,100);
   assert.throws(()=>commercialSlice(b,"2018-04","2018-03"));
 });
+test("Pareto ties share the same cumulative endpoint and zero totals are undefined",()=>{
+  const b=syntheticBI(data);
+  const equal={...b,categories:b.categories.map(r=>({...r,merchandise:b.monthly.find(m=>m.month===r.month).merchandise/2}))};
+  assert.deepEqual(commercialSlice(equal,"2018-02","2018-03").categories.map(r=>r.cumulativeShare),[100,100]);
+  const zero={...b,monthly:b.monthly.map(r=>({...r,merchandise:0})),categories:b.categories.map(r=>({...r,merchandise:0}))};
+  assert.ok(commercialSlice(zero,"2018-02","2018-03").categories.every(r=>r.cumulativeShare===null));
+});
+test("small cohort cells are rejected unless withheld; observed zero remains distinct",()=>{
+  const b=syntheticBI(data);
+  assert.equal(validateBI({...data,bi:b}).cohorts[1].active,null);
+  for(const active of [1,29,30,39]) {
+    const bad={...b,cohorts:[b.cohorts[0],{...b.cohorts[1],active}]};
+    assert.throws(()=>validateBI({...data,bi:bad}));
+  }
+  for(const active of [0,40]) {
+    const valid={...b,cohorts:[b.cohorts[0],{...b.cohorts[1],active}]};
+    assert.equal(validateBI({...data,bi:valid}).cohorts[1].active,active);
+  }
+});
 test("wrong snapshot, amount, or unexpected private field blocks BI publication",()=>{
   const b=syntheticBI(data);
   for(const corrupt of [

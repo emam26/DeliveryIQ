@@ -68,3 +68,10 @@ cohorts require different timestamp pairs.
 The new BI export retains separate validation run and matching source snapshot
 identity; raw-source exact-cent and cross-engine checks are required before
 publishing. See [BI v2 handoff](BI_V2_HANDOFF.md).
+
+### v2 review corrections
+
+- Pareto: all categories of equal merchandise value share the cumulative endpoint (sum of all selected categories with value at least the current value divided by total). Zero denominator is null.
+- Raw gate rejects duplicate order/customer identities and orphan order/customer or item/order references. Typed item collisions still exclude the affected order. No silent first-row selection.
+- Monthly AOV, freight ratio, MoM and Pareto shares are independently reconciled to six-decimal SQL outputs, with null checks.
+- Public cohort cells: minimum cohort size 30; post-M0 cells with nonzero active or inactive counts below 30 are withheld (JSON null). Observed zero and full retention remain visible. Missing periods have no row. This is not a comprehensive anonymization guarantee; release review still applies to other aggregates.

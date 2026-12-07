@@ -181,3 +181,7 @@ approved public data. Power BI-dependent items must be clearly marked pending
 if Desktop is unavailable. Return actual command results, changed files,
 remaining blockers and explicit approval needs. Do not report a percentage of
 completion without a defined checklist.
+
+## Review corrections after CI run #28
+
+Redeploy 008 and 010 before the BI export. Verify tied Pareto categories share one cumulative endpoint across SQL, DAX and browser. Test exact/null derived metrics; raw duplicate and orphan order/customer/item references now block the raw gate instead of silently choosing a first record. Resolve any legitimate source exceptions explicitly rather than bypassing the check. Public retention uses null for observed withheld cells (nonzero active or inactive counts below 30); no row means unobserved. Verify zero and full retention remain distinct. This rule does not establish aggregate privacy for all tables: review small RFM/category/state groups, complementary disclosures and source redistribution before publication. Native private Power BI cohorts remain unsuppressed and must not be published without the same review.

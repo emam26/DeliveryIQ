@@ -54,7 +54,7 @@
           <p class="note" id="sales-range-note" aria-live="polite"></p><div id="sales-kpis" class="kpis"></div>
           <div class="grid bento-overview">
             <article class="panel"><h3>Monthly merchandise value</h3><p class="muted">Boundary months may be incomplete; no values are treated as zero when unavailable.</p><div id="sales-trend"></div></article>
-            <article class="panel"><h3>Category concentration</h3><p class="muted">Top 12 categories ranked by merchandise value, cumulative share of all selected sales.</p><div id="sales-pareto"></div></article>
+            <article class="panel"><h3>Category concentration</h3><p class="muted">Top 12 categories ranked by merchandise value, cumulative share of all selected sales; equal-value categories share the same endpoint.</p><div id="sales-pareto"></div></article>
           </div>
           <div class="grid two"><article class="panel"><h3>Monthly growth</h3><div id="sales-growth"></div></article><article class="panel"><h3>Customer-state performance</h3><p class="muted">Commercial order cohort; not the global delivery cohort.</p><div id="sales-states"></div></article></div>
           <article class="panel"><h3>Commercial exclusions</h3><p class="muted">Whole snapshot; independent of the page filter.</p><div id="sales-exclusions"></div></article>
@@ -90,7 +90,7 @@
           <article class="panel"><p class="chart-eyebrow">REVIEW PATTERNS</p><h3>Review score heatmap</h3><p class="muted">Share of usable reviews within each delivery outcome. Scores 2–4 are grouped.</p><div id="review-chart"></div></article>
           <article class="panel"><h3>Review coverage</h3><p class="muted">Missing reviews remain separate from observed scores.</p><div id="review-coverage"></div><p class="note">Late delivery is associated with lower ratings in this snapshot. This comparison does not establish causality.</p></article>
         </div>
-        <article class="panel"><h3>Customer intelligence</h3><p id="customer-unavailable" class="availability">Repeat purchase and retention metrics require a reconciled commercial export.</p><div id="customer-content" hidden><div id="customer-kpis" class="kpis compact"></div><p id="rfm-context" class="muted"></p><div id="rfm-segments"></div><h3>Retention by first observed purchase month</h3><p class="muted">Cohorts of at least 30 customers; observed interior months only. Zero means no observed return; dash means not observed. Not lifetime acquisition.</p><div id="cohort-matrix" class="scroll-table"></div></div></article>
+        <article class="panel"><h3>Customer intelligence</h3><p id="customer-unavailable" class="availability">Repeat purchase and retention metrics require a reconciled commercial export.</p><div id="customer-content" hidden><div id="customer-kpis" class="kpis compact"></div><p id="rfm-context" class="muted"></p><div id="rfm-segments"></div><h3>Retention by first observed purchase month</h3><p class="muted">Cohorts of at least 30 customers; observed interior months only. Withheld: active or inactive count between 1 and 29. True zero and full retention are shown; dash means not observed. Not lifetime acquisition.</p><div id="cohort-matrix" class="scroll-table"></div></div></article>
       </section>
       <section id="forecast">
         <div class="section-head"><div><p class="kicker">DEMAND PLANNING</p><h2>Historical demand forecasting</h2></div><p>Orders placed; rolling-origin validation and separate temporal holdout.</p></div>

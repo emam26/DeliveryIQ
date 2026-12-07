@@ -71,3 +71,7 @@ separate disconnected queries after the model is built.
 - No native page navigation, drill-through, DAX or Power Query behavior is
   claimed verified until exercised in Desktop. Capture privacy-reviewed
   screenshots and update docs only after verification.
+
+### v2 review correction
+
+Equal-value categories share one Pareto endpoint in SQL, DAX and the public web calculation. The native model imports private cohort counts; apply the public cohort cell policy and broader disclosure review before exposing a report externally. The public site withholds nonzero active or inactive counts below 30, while preserving true zero/full retention and distinguishing unobserved cells.
