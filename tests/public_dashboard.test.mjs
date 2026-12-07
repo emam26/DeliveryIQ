@@ -8,6 +8,7 @@ import { syntheticBI } from "./bi_fixture.mjs";
 const data = JSON.parse(readFileSync(new URL("../site/data/snapshot.json",import.meta.url),"utf8"));
 test("published snapshot reconciles",()=>{
   assert.equal(validateSnapshot(data),data);
+  validateBI(data);
   assert.equal(data.orders.all,99441);
   assert.equal(percent(data.orders.onTime,data.orders.eligible).toFixed(2),"93.23");
   assert.equal(data.orders.all-data.orders.eligible,2971);
@@ -53,7 +54,7 @@ test("only the allowlisted static files are published",()=>{
   assert.ok(html.includes('./assets/styles.css?v=20261207.2'));
   assert.ok(!html.includes('iframe'));
   for (const key of ["orders","durationHours","daysLate","promise","regions","reviews","seller","sourceRows","quality","snapshot","schemaVersion","bi"]) assert.ok(Object.hasOwn(data,key));
-  assert.deepEqual(Object.keys(data).sort(),["orders","durationHours","daysLate","promise","regions","reviews","seller","sourceRows","quality","snapshot","schemaVersion"].sort());
+  assert.deepEqual(Object.keys(data).sort(),["orders","durationHours","daysLate","promise","regions","reviews","seller","sourceRows","quality","snapshot","schemaVersion","bi"].sort());
 });
 
 test("short promise comparison reconciles to eligible delivery counts",()=>{
